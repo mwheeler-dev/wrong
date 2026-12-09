@@ -31,32 +31,17 @@ export function Nav({ user, isAdmin }: Props) {
 
   const signedIn = !!user;
 
-  // Shared primary tabs (visible to everyone)
-  const items: { href: string; label: string }[] = signedIn
-    ? [
-        { href: "/about", label: "About" },
-        { href: "/play", label: "Play" },
-        { href: "/dashboard", label: "You" },
-        { href: "/leagues", label: "Leagues" },
-        { href: "/leaderboards", label: "Boards" },
-        ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
-      ]
-    : [
-        { href: "/about", label: "About" },
-        { href: "/play", label: "Play" },
-        { href: "/leagues", label: "Leagues" },
-        { href: "/leaderboards", label: "Boards" },
-      ];
+  const items = [{href:"/about",label:"About Us"}, ...(signedIn ? [{href:"/dashboard",label:"Account"}] : []), ...(isAdmin ? [{href:"/admin",label:"Admin"}] : [])];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-line bg-paper/90 backdrop-blur">
       <div className="wrap-wide flex h-14 items-center justify-between">
         <Link href="/" className="display flex items-baseline gap-0 text-2xl">
           Wrong<span className="text-accent">.</span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 text-sm font-semibold sm:flex">
+        <nav className="hidden">
           {items.map((it) => (
             <NavLink key={it.href} href={it.href} active={(pathname === it.href || (it.href === "/play" && pathname.startsWith("/play/")))}>
               {it.label}
@@ -84,7 +69,7 @@ export function Nav({ user, isAdmin }: Props) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-ink/5 sm:hidden"
+          className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-ink/5"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
         >
@@ -101,8 +86,8 @@ export function Nav({ user, isAdmin }: Props) {
 
       {/* Mobile drawer */}
       <div
-        className={`fixed inset-x-0 top-14 z-40 origin-top transform border-b border-line bg-paper transition sm:hidden ${
-          open ? "scale-y-100 opacity-100" : "pointer-events-none scale-y-95 opacity-0"
+        className={`fixed inset-x-0 top-14 z-40 origin-top transform border-b border-line bg-paper transition ${
+          open ? "scale-y-100 opacity-100" : "hidden"
         }`}
       >
         <div className="wrap py-3">
