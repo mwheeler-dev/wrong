@@ -86,8 +86,6 @@ export function PlayClient({
     token: string;
   } | null>(null);
 
-  const [reflection, setReflection] = useState("");
-  const [reflectionSaved, setReflectionSaved] = useState(false);
 
   // Per-prediction reasoning gate. After Lock It In, the user MUST submit
   // reasoning (at least one chip) before "Next question" becomes
@@ -188,10 +186,6 @@ export function PlayClient({
         todayCount={totalToday}
         dailyCap={dailyCap}
         nextMidnightIso={nextMidnightIso}
-        reflection={reflection}
-        setReflection={setReflection}
-        reflectionSaved={reflectionSaved}
-        setReflectionSaved={setReflectionSaved}
       />
     );
   }
@@ -483,31 +477,11 @@ function DoneScreen({
   todayCount,
   dailyCap,
   nextMidnightIso,
-  reflection,
-  setReflection,
-  reflectionSaved,
-  setReflectionSaved,
 }: {
   todayCount: number;
   dailyCap: number;
   nextMidnightIso: string;
-  reflection: string;
-  setReflection: (s: string) => void;
-  reflectionSaved: boolean;
-  setReflectionSaved: (b: boolean) => void;
 }) {
-  async function saveReflection() {
-    if (!reflection.trim()) {
-      setReflectionSaved(true);
-      return;
-    }
-    await fetch("/api/play/reflection", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: reflection.trim() }),
-    });
-    setReflectionSaved(true);
-  }
 
   return (
     <div className="wrap pt-8 sm:pt-10">
@@ -552,43 +526,6 @@ function DoneScreen({
         <p className="mt-3 text-sm text-paper/70">
           New predictions every midnight, your time.
         </p>
-      </div>
-
-      <div className="card mt-3">
-        <div className="label">One last thing</div>
-        <h2 className="display mt-1 text-2xl sm:text-3xl">
-          What would change your mind?
-        </h2>
-        <p className="mt-2 text-sm text-muted">
-          Optional. A quick note for future-you.
-        </p>
-
-        {!reflectionSaved ? (
-          <>
-            <textarea
-              className="input mt-4 min-h-[120px]"
-              placeholder="A new piece of evidence, a person changing their tune, a number crossing a line..."
-              value={reflection}
-              onChange={(e) => setReflection(e.target.value)}
-            />
-            <div className="mt-3 flex gap-2">
-              <button
-                onClick={saveReflection}
-                className="btn-primary flex-1 sm:flex-none"
-              >
-                Save
-              </button>
-              <button
-                onClick={() => setReflectionSaved(true)}
-                className="btn-ghost flex-1 sm:flex-none"
-              >
-                Skip
-              </button>
-            </div>
-          </>
-        ) : (
-          <p className="mt-3 text-muted">Saved. Reality is on the clock.</p>
-        )}
       </div>
 
       <div className="mt-8 flex flex-col gap-2 sm:flex-row">
