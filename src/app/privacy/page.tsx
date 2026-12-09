@@ -45,6 +45,9 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Friends, teams, and competition" id="social">
+        <p>We store friend requests, blocks, invitations, team rosters, challenges, series, in-app notifications, earned distinctions, and notification preferences. Public competition uses your username and aggregate scores. Accepted friends see your call only after making their own on the same question. Teammates see shared calls only after making their own. Aggregate thinking and activity sharing require your opt-in; private teasing is also opt-in. Written reflections, private names, and email addresses are never included in social cards or social comparisons. Invitations use expiring, revocable links. Deleting your account removes your social records and teams you own.</p>
+      </LegalSection>
       <LegalSection title="Analytics and cookies" id="analytics">
         <p>
           We use a single <strong>httpOnly cookie</strong> to keep you signed

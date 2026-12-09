@@ -9,6 +9,7 @@ import {
   nextMidnightInTz,
   startOfDayInTz,
 } from "./timezone";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 
 export const DAILY_CAP = 10;
@@ -28,7 +29,7 @@ export function nextMidnight(timeZone: string, now: Date = new Date()): Date {
 /** Millis until the next local midnight. */
 export function msUntilMidnight(
   timeZone: string,
-  now: Date = new Date(),
+  now: Date = new Date()
 ): number {
   return msUntilNextMidnightInTz(now, timeZone);
 }
@@ -45,8 +46,9 @@ export async function countTodaysPredictions(
   userId: string,
   timeZone: string,
   now: Date = new Date(),
+  db: Pick<Prisma.TransactionClient, "prediction"> = prisma
 ): Promise<number> {
-  return prisma.prediction.count({
+  return db.prediction.count({
     where: { userId, createdAt: { gte: startOfToday(timeZone, now) } },
   });
 }

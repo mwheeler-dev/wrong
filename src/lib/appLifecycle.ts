@@ -32,15 +32,31 @@ export async function initAppLifecycle(): Promise<Unsubscribe> {
         // regain. Adding a reset here would re-introduce the bug we just
         // fixed (commit 23cbdb7 / a19cade).
         console.info("[lifecycle] active:", state.isActive);
-      }),
+      })
     );
 
+    handles.push(
+      await App.addListener("appUrlOpen", ({ url }) => {
+        try {
+          const target = new URL(url);
+          if (
+            target.protocol === "https:" &&
+            ["www.wrong-app.com", "wrong-app.com"].includes(target.hostname)
+          )
+            window.location.assign(
+              target.pathname + target.search + target.hash
+            );
+        } catch {}
+      })
+    );
     handles.push(
       await App.addListener("backButton", ({ canGoBack }) => {
         // Default Capacitor behavior is fine; we just observe so we can
         // wire deep-link / nav behavior here later if needed.
-        console.info("[lifecycle] back button, canGoBack:", canGoBack);
-      }),
+        if (canGoBack) window.history.back();
+        else if (window.location.pathname !== "/") window.location.assign("/");
+        else void App.minimizeApp().catch(() => {});
+      })
     );
   } catch (err) {
     console.warn("[lifecycle] listener attach failed", err);

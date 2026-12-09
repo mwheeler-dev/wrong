@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type Props = {
-  user: { id: string; name: string; email: string } | null;
+  user: { id: string } | null;
   isAdmin: boolean;
 };
 
@@ -31,7 +31,22 @@ export function Nav({ user, isAdmin }: Props) {
 
   const signedIn = !!user;
 
-  const items = [{href:"/about",label:"About Us"}, ...(signedIn ? [{href:"/dashboard",label:"Account"}] : []), ...(isAdmin ? [{href:"/admin",label:"Admin"}] : [])];
+  const items = [
+    { href: "/about", label: "About Us" },
+    { href: "/how-to-play", label: "How to Play" },
+    { href: "/faqs", label: "FAQs" },
+    { href: "/support", label: "Support" },
+    { href: "/privacy", label: "Privacy" },
+    { href: "/terms", label: "Terms" },
+    ...(signedIn
+      ? [
+          { href: "/friends", label: "Friends" },
+          { href: "/notifications", label: "Notifications" },
+          { href: "/dashboard/account", label: "Account settings" },
+        ]
+      : []),
+    ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
+  ];
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-paper/90 backdrop-blur">
@@ -43,7 +58,14 @@ export function Nav({ user, isAdmin }: Props) {
         {/* Desktop nav */}
         <nav className="hidden">
           {items.map((it) => (
-            <NavLink key={it.href} href={it.href} active={(pathname === it.href || (it.href === "/play" && pathname.startsWith("/play/")))}>
+            <NavLink
+              key={it.href}
+              href={it.href}
+              active={
+                pathname === it.href ||
+                (it.href === "/play" && pathname.startsWith("/play/"))
+              }
+            >
               {it.label}
             </NavLink>
           ))}
@@ -58,7 +80,10 @@ export function Nav({ user, isAdmin }: Props) {
               <NavLink href="/login" active={pathname === "/login"}>
                 Sign in
               </NavLink>
-              <Link href="/signup" className="btn-primary ml-1 px-4 py-2 text-sm">
+              <Link
+                href="/signup"
+                className="btn-primary ml-1 px-4 py-2 text-sm"
+              >
                 Sign up
               </Link>
             </>
@@ -75,10 +100,14 @@ export function Nav({ user, isAdmin }: Props) {
         >
           <span className="relative block h-3 w-5">
             <span
-              className={`absolute left-0 top-0 h-[2px] w-full bg-ink transition ${open ? "translate-y-[6px] rotate-45" : ""}`}
+              className={`absolute left-0 top-0 h-[2px] w-full bg-ink transition ${
+                open ? "translate-y-[6px] rotate-45" : ""
+              }`}
             />
             <span
-              className={`absolute bottom-0 left-0 h-[2px] w-full bg-ink transition ${open ? "-translate-y-[6px] -rotate-45" : ""}`}
+              className={`absolute bottom-0 left-0 h-[2px] w-full bg-ink transition ${
+                open ? "-translate-y-[6px] -rotate-45" : ""
+              }`}
             />
           </span>
         </button>
@@ -97,7 +126,10 @@ export function Nav({ user, isAdmin }: Props) {
                 <Link
                   href={it.href}
                   className={`flex h-12 items-center rounded-2xl px-3 text-base font-semibold ${
-                    (pathname === it.href || (it.href === "/play" && pathname.startsWith("/play/"))) ? "bg-ink text-paper" : "text-ink hover:bg-ink/5"
+                    pathname === it.href ||
+                    (it.href === "/play" && pathname.startsWith("/play/"))
+                      ? "bg-ink text-paper"
+                      : "text-ink hover:bg-ink/5"
                   }`}
                 >
                   {it.label}

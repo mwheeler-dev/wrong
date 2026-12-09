@@ -1,0 +1,1 @@
+export default function Support(){return <div className="wrap py-10"><h1 className="display text-5xl">Need a hand?</h1><p className="mt-5 text-muted">Include what happened, the page you were on, and your device. Keep passwords and private reflections out of your message.</p><a href="mailto:contact@wrong-app.com" className="btn-accent mt-5">Email support</a></div>;}

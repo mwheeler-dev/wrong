@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   if (body?.confirm !== "DELETE") {
     return NextResponse.json(
       { error: 'Type "DELETE" to confirm.' },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -41,6 +41,54 @@ export async function POST(req: Request) {
     // We still wrap in a transaction to surface any FK/constraint error
     // as a single failure rather than a half-applied state.
     await prisma.$transaction(async (tx) => {
+      const ownedTeams = await tx.team.findMany({
+        where: { ownerId: user.id },
+        select: { id: true },
+      });
+      await tx.teamSeries.deleteMany({
+        where: {
+          OR: [
+            { fromId: { in: ownedTeams.map((t) => t.id) } },
+            { toId: { in: ownedTeams.map((t) => t.id) } },
+          ],
+        },
+      });
+      await tx.teamHonor.deleteMany({
+        where: { teamId: { in: ownedTeams.map((t) => t.id) } },
+      });
+      await tx.seasonAward.deleteMany({
+        where: { teamId: { in: ownedTeams.map((t) => t.id) } },
+      });
+      await tx.scenarioShown.deleteMany({
+        where: {
+          OR: [
+            { userId: user.id },
+            { teamId: { in: ownedTeams.map((t) => t.id) } },
+          ],
+        },
+      });
+      await tx.team.deleteMany({ where: { ownerId: user.id } });
+      await tx.teamMember.deleteMany({ where: { userId: user.id } });
+      await tx.friendship.deleteMany({
+        where: { OR: [{ a: user.id }, { b: user.id }] },
+      });
+      await tx.playerBlock.deleteMany({
+        where: { OR: [{ fromId: user.id }, { toId: user.id }] },
+      });
+      await tx.socialPreference.deleteMany({ where: { userId: user.id } });
+      await tx.socialInvite.deleteMany({ where: { ownerId: user.id } });
+      await tx.challenge.deleteMany({
+        where: { OR: [{ fromId: user.id }, { toId: user.id }] },
+      });
+      await tx.rivalrySeries.deleteMany({
+        where: { OR: [{ fromId: user.id }, { toId: user.id }] },
+      });
+      await tx.socialGesture.deleteMany({
+        where: { OR: [{ fromId: user.id }, { toId: user.id }] },
+      });
+      await tx.socialNotification.deleteMany({ where: { userId: user.id } });
+      await tx.playerHonor.deleteMany({ where: { userId: user.id } });
+      await tx.rankEvent.deleteMany({ where: { userId: user.id } });
       await tx.user.delete({ where: { id: user.id } });
     });
   } catch (err) {
@@ -49,8 +97,11 @@ export async function POST(req: Request) {
     // clearSession on failure — the account still exists.
     console.error("[account/delete] failed for user", user.id, err);
     return NextResponse.json(
-      { error: "Could not delete account. Try again or email contact@wrong-app.com." },
-      { status: 500 },
+      {
+        error:
+          "Could not delete account. Try again or email contact@wrong-app.com.",
+      },
+      { status: 500 }
     );
   }
 

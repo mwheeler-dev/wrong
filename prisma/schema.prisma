@@ -8,32 +8,33 @@ datasource db {
 }
 
 model User {
-  username String? @unique
-  usernameChangedAt DateTime?
+  sessionVersion     Int               @default(0)
+  username           String?           @unique
+  usernameChangedAt  DateTime?
   playIntroStartedAt DateTime?
-  id           String            @id @default(cuid())
-  name         String
-  email        String            @unique
-  passwordHash String
+  id                 String            @id @default(cuid())
+  name               String
+  email              String            @unique
+  passwordHash       String
   // IANA timezone string e.g. "America/Los_Angeles". Nullable so existing
   // rows are valid without backfill — callers default to a fallback.
-  timezone     String?
-  createdAt    DateTime          @default(now())
-  predictions  Prediction[]
-  reflections  DailyReflection[]
+  timezone           String?
+  createdAt          DateTime          @default(now())
+  predictions        Prediction[]
+  reflections        DailyReflection[]
 }
 
 model Question {
-  id                 String       @id @default(cuid())
-  text               String
-  category           String
-  resolutionCriteria String
-  sourceUrl          String?
+  id                    String       @id @default(cuid())
+  text                  String
+  category              String
+  resolutionCriteria    String
+  sourceUrl             String?
   // PENDING | RESOLVED
-  status             String       @default("PENDING")
+  status                String       @default("PENDING")
   // YES | NO | null
-  correctAnswer      String?
-  publishDate        DateTime
+  correctAnswer         String?
+  publishDate           DateTime
   // When users can no longer answer this question. Nullable so legacy rows
   // remain valid without backfill — read paths fall back to resolutionDate
   // when this is null.
@@ -41,10 +42,10 @@ model Question {
   // When the admin should resolve the question with YES/NO. Drives the
   // "Needs Resolved Today" admin queue. Distinct from closesToPredictionsAt
   // so a question can have a short answer window but a long resolution window.
-  resolutionDate     DateTime
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
-  predictions        Prediction[]
+  resolutionDate        DateTime
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  predictions           Prediction[]
 
   @@index([status, publishDate])
 }
@@ -62,8 +63,8 @@ model Prediction {
   createdAt  DateTime  @default(now())
   resolvedAt DateTime?
 
-  user       User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  question   Question                @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question   Question              @relation(fields: [questionId], references: [id], onDelete: Cascade)
   reflection PredictionReflection?
 
   @@unique([userId, questionId])
@@ -120,7 +121,188 @@ model CardDeck {
 
 // Weekly promotional decks are independent of live questions and manual decks.
 model CardBatch {
-  week String @id
-  payload Json
+  week      String   @id
+  payload   Json
   updatedAt DateTime @updatedAt
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  a           String
+  b           String
+  requestedBy String
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([a, b])
+}
+
+model SocialPreference {
+  userId        String  @id
+  thinking      Boolean @default(false)
+  activity      Boolean @default(false)
+  nudges        Boolean @default(true)
+  teasing       Boolean @default(false)
+  notifications Boolean @default(true)
+}
+
+model SocialInvite {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  ownerId   String
+  kind      String
+  targetId  String?
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Challenge {
+  id         String   @id @default(cuid())
+  fromId     String
+  toId       String
+  questionId String
+  status     String   @default("PENDING")
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([fromId, toId, questionId])
+}
+
+model RivalrySeries {
+  id         String    @id @default(cuid())
+  fromId     String
+  toId       String
+  bestOf     Int
+  category   String?
+  status     String    @default("PENDING")
+  acceptedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+}
+
+model SocialNotification {
+  id        String    @id @default(cuid())
+  userId    String
+  key       String    @unique
+  title     String
+  href      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model SocialGesture {
+  id         String   @id @default(cuid())
+  fromId     String
+  toId       String
+  questionId String
+  kind       String
+  day        String
+  createdAt  DateTime @default(now())
+
+  @@unique([fromId, toId, questionId, kind, day])
+}
+
+model Team {
+  id        String       @id @default(cuid())
+  name      String
+  emblem    String
+  size      Int
+  ownerId   String
+  createdAt DateTime     @default(now())
+  members   TeamMember[]
+}
+
+model TeamMember {
+  id       String   @id @default(cuid())
+  teamId   String
+  userId   String
+  season   String
+  division String
+  joinedAt DateTime @default(now())
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, season, division])
+  @@unique([teamId, userId, season])
+}
+
+model TeamSeries {
+  category   String?
+  id         String    @id @default(cuid())
+  fromId     String
+  toId       String
+  season     String
+  bestOf     Int
+  status     String    @default("PENDING")
+  acceptedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+}
+
+model PlayerHonor {
+  id          String   @id @default(cuid())
+  userId      String
+  key         String
+  title       String
+  description String
+  edition     String?
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, key])
+}
+
+model RankEvent {
+  isPromotion Boolean  @default(false)
+  id          String   @id @default(cuid())
+  userId      String
+  season      String
+  rank        Int
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, season, rank])
+}
+
+model PlayerBlock {
+  fromId    String
+  toId      String
+  createdAt DateTime @default(now())
+
+  @@id([fromId, toId])
+}
+
+model TeamHonor {
+  id          String   @id @default(cuid())
+  teamId      String
+  season      String
+  key         String
+  title       String
+  description String
+  createdAt   DateTime @default(now())
+
+  @@unique([teamId, season, key])
+}
+
+model ScenarioShown {
+  id        String   @id @default(cuid())
+  userId    String
+  teamId    String
+  scenario  Int
+  day       String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, teamId, day])
+}
+
+model SeasonAward {
+  id        String   @id @default(cuid())
+  teamId    String
+  season    String
+  division  Int
+  edge      Int
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, season])
 }
