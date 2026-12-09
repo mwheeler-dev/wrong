@@ -1,4 +1,4 @@
-import { clearSession } from "@/lib/session";
+import { revokeSession } from "@/lib/session";
 
 // Sign-out works for both POST (from the nav form) and GET (direct link, or
 // any reason the browser falls back to GET). In both cases:
@@ -19,11 +19,11 @@ function redirectHome(): Response {
 }
 
 export async function POST(): Promise<Response> {
-  clearSession();
+  await revokeSession();
   return redirectHome();
 }
 
 export async function GET(): Promise<Response> {
-  clearSession();
+  await revokeSession();
   return redirectHome();
 }

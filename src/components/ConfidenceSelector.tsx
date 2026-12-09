@@ -37,7 +37,10 @@ export function ConfidenceSelector({ value, onChange, disabled }: Props) {
                 : "border-line bg-white text-ink hover:border-ink"
             )}
           >
-            {c}%
+            <span className="block">{c}%</span>
+            <span className="mt-1 block text-[10px] font-medium sm:text-xs">
+              {{ 60: "Hedge", 70: "Lean", 80: "Bold", 90: "All in" }[c]}
+            </span>
           </button>
         ))}
       </div>

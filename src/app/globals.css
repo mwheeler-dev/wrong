@@ -201,3 +201,43 @@ input, select, textarea {
 .card-size-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; height: 30px; width: 30px; margin-top: -11px; border-radius: 50%; border: 2px solid #0a0a0a; background: #b8f000; }
 .card-size-range::-moz-range-thumb { height: 28px; width: 28px; border-radius: 50%; border: 2px solid #0a0a0a; background: #b8f000; }
 .card-size-range:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 3px; border-radius: 8px; }
+
+.rank-ceremony { --duration: 2s; }
+.rank-1 { --duration: 2.5s; }.rank-2 { --duration: 3s; }.rank-3 { --duration: 3.5s; }.rank-4 { --duration: 4s; }.rank-5 { --duration: 5s; }
+.rank-ring { position:absolute; width:min(80vw,600px); aspect-ratio:1; border:1px solid #b8f00066; border-radius:50%; animation:rank-orbit var(--duration) ease-out both; }
+.rank-ring-two { width:min(65vw,460px); border-style:dashed; animation-direction:reverse; }
+.rank-insignia { animation:rank-arrive var(--duration) cubic-bezier(.16,1,.3,1) both; }
+.rank-fragment { position:absolute; width:5px; height:20px; background:#b8f000; transform:rotate(var(--angle)) translateY(-160px); animation:rank-particle var(--duration) var(--delay) ease-out both; }
+@keyframes rank-arrive { from { opacity:0; transform:scale(.1) rotate(-180deg); filter:blur(12px); } 60% { opacity:1; transform:scale(1.2);filter:blur(0); } to { transform:scale(1); } }
+@keyframes rank-orbit { from { opacity:0;transform:scale(.1) rotate(-180deg); } 60% { opacity:1; } to { transform:scale(1) rotate(180deg);opacity:.5; } }
+@keyframes rank-particle { from { opacity:0;transform:rotate(var(--angle)) translateY(-450px); } 60% { opacity:1;transform:rotate(var(--angle)) translateY(-80px); } to { opacity:0;transform:rotate(var(--angle)) translateY(-240px); } }
+.social-loader-dot { animation:wrong-loading 1.4s ease-in-out infinite; }
+@keyframes wrong-loading { 50% {transform:scale(1.6);opacity:.4;} }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important; } }
+
+/* Literal approved prototype vocabulary. Keep scoped away from Card Studio. */
+.approved-ux { font-family:Arial,Helvetica,sans-serif; letter-spacing:0; font-size:14px;line-height:1.45; }
+.approved-ux h1,.approved-ux h2,.approved-ux h3 {letter-spacing:0;line-height:1.3;font-weight:600;}
+.approved-ux .display {font-family:Arial,Helvetica,sans-serif;letter-spacing:0;font-weight:600;line-height:1.15;}
+.approved-ux .card {border-radius:20px;box-shadow:none;padding:16px;}
+.ux-screen {max-width:768px;margin:0 auto;border:1px solid #e1e1e1;border-radius:22px;background:#fafafa;padding:16px;}
+.ux-title {font-size:24px;margin-bottom:14px;}
+.ux-title.large {font-size:48px;line-height:1.1;}
+.ux-sub {font-size:13px;color:#6b6b6b;}
+.ux-kicker {font-size:12px;text-transform:uppercase;}
+.ux-button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;background:#b8f000;color:#0a0a0a;text-align:center;width:100%;cursor:pointer;}
+.ux-button.dark {background:#0a0a0a;color:white;}.ux-button.outline {background:white;border:1px solid #e1e1e1;}.ux-button:disabled {opacity:.45;cursor:default;}
+.ux-dark {background:#0a0a0a;color:white;border-radius:20px;padding:16px;}.ux-dark .ux-sub {color:#ccc;}
+.ux-panel {background:white;border:1px solid #e1e1e1;border-radius:16px;padding:12px;}
+.ux-tabs {display:flex;align-items:center;gap:4px;min-width:0;}.ux-tabs>* {flex:1;min-width:0;text-align:center;min-height:36px;padding:8px;border-radius:999px;font-size:13px;}
+.ux-tabs .selected {background:#f0f0f0;color:#0a0a0a;font-weight:600;}.ux-tabs.segment {border-radius:999px;background:#eaeaea;padding:4px;}.ux-tabs.segment .selected{background:white;}.ux-tabs.segment.inverse .selected {background:#0a0a0a;color:white;}
+.ux-number {font-size:48px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0;}
+.ux-divider {border:0;border-top:1px solid #e1e1e1;margin:22px 0;}.ux-dark .ux-divider {border-color:#444;}
+.ux-split {height:10px;display:flex;gap:4px;overflow:hidden;border-radius:8px;margin-top:12px;}.ux-split i {background:#b8f000;border-radius:8px;min-width:0;}
+.ux-ring {width:52px;height:52px;border-radius:50%;padding:3px;margin:0 auto;position:relative;}.ux-ring>span {display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:4px solid #fafafa;background:#e5e5e5;color:#888;border-radius:50%;font-size:20px;font-weight:800;}.ux-ring .played{background:#0a0a0a;color:#b8f000;}.ux-ring>b{position:absolute;right:-2px;bottom:0;background:#b8f000;border:2px solid #fafafa;border-radius:50%;padding:1px;}
+.ux-empty {border:1px solid #e1e1e1;border-radius:16px;padding:16px;text-align:center;background:white;margin-top:12px;}.ux-empty-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#b8f000;border-radius:50%;margin:0 auto 10px;}.ux-empty h2{font-size:18px;}.ux-empty p{font-size:13px;color:#6b6b6b;margin:10px 0;}.ux-empty .ux-button{min-height:36px;}
+.ux-section-heading{font-size:18px;margin:16px 0 12px;}.ux-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}.ux-feature{padding:12px;border-radius:16px;background:#eee;min-width:0;}.ux-feature h3{font-size:18px;margin:10px 0;}.ux-feature p{font-size:13px;}.ux-feature.lime{background:#b8f000;}.ux-feature.dark{background:#222;color:white;}
+.ux-orbital-avatar{aspect-ratio:1;border-radius:50%;background:#b8f000;color:#0a0a0a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(32px,8vw,80px);position:relative;}.ux-orbital-avatar.rings:before,.ux-orbital-avatar.rings:after{content:'';position:absolute;inset:-12%;border:2px solid currentColor;opacity:.15;border-radius:50%;}.ux-orbital-avatar.rings:after{inset:-24%;}
+@media(max-width:480px){.ux-screen{margin:0 8px;padding:12px;}.approved-ux .ux-title.large{font-size:40px;}.ux-number{font-size:40px;}}
+.ux-loader-rings{position:relative;display:flex;align-items:center;justify-content:center;width:100px;height:100px;}.ux-loader-rings>span{position:absolute;inset:0;border:3px solid #b8f00022;border-top-color:#b8f000;border-bottom-color:#b8f000;border-radius:50%;animation:ux-loader-turn 2.2s linear infinite;}.ux-loader-rings>span+span{inset:12px;animation-direction:reverse;animation-duration:3s;}@keyframes ux-loader-turn{to{transform:rotate(360deg)}}
+.record-on-dark>div>button{color:#b8f000;}.record-on-dark .ux-panel{color:#0a0a0a;}

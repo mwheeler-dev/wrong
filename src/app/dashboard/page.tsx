@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { CompetitiveRecord } from "@/components/CompetitiveRecord";
+import { Identity } from "@/components/Identity";
+import { AroundYou } from "@/components/AroundYou";
+import { syncIdentity } from "@/lib/social/data";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getUserTimezone } from "@/lib/session";
@@ -8,8 +12,16 @@ import { Calibration } from "@/components/Calibration";
 import { ThinkingProfile } from "@/components/ThinkingProfile";
 import { Journal } from "@/components/Journal";
 import { InfoTooltip } from "@/components/InfoTooltip";
-import { PendingCarousel, type PendingItem } from "@/components/PendingCarousel";
-import { startOfToday, endOfToday, startOfWeek, formatShortDate } from "@/lib/dates";
+import {
+  PendingCarousel,
+  type PendingItem,
+} from "@/components/PendingCarousel";
+import {
+  startOfToday,
+  endOfToday,
+  startOfWeek,
+  formatShortDate,
+} from "@/lib/dates";
 import {
   dangerousConfidenceLabel,
   dangerousConfidenceLine,
@@ -59,6 +71,15 @@ export default async function DashboardPage() {
     }),
   ]);
 
+  const identity = await syncIdentity(user.id);
+  const honors = await prisma.playerHonor.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+  });
+  const rankEvent = await prisma.rankEvent.findFirst({
+    where: { userId: user.id, isPromotion: true },
+    orderBy: { createdAt: "desc" },
+  });
   const resolved = predictions.filter((p) => p.score != null);
   const pending = predictions.filter((p) => p.score == null);
 
@@ -68,7 +89,10 @@ export default async function DashboardPage() {
   const now = new Date();
 
   const todayScore = resolved
-    .filter((p) => p.resolvedAt && p.resolvedAt >= todayStart && p.resolvedAt <= todayEnd)
+    .filter(
+      (p) =>
+        p.resolvedAt && p.resolvedAt >= todayStart && p.resolvedAt <= todayEnd
+    )
     .reduce((s, p) => s + (p.score ?? 0), 0);
 
   const weekScore = resolved
@@ -87,8 +111,7 @@ export default async function DashboardPage() {
     predictions.length === 0
       ? null
       : Math.round(
-          predictions.reduce((s, p) => s + p.confidence, 0) /
-            predictions.length,
+          predictions.reduce((s, p) => s + p.confidence, 0) / predictions.length
         );
 
   // Most dangerous confidence — accuracy-based. We look at every
@@ -146,11 +169,11 @@ export default async function DashboardPage() {
 
   const streakStats = computeStreak(
     predictions.map((p) => p.createdAt),
-    timeZone,
+    timeZone
   );
 
   const calibrationRows = computeCalibration(
-    resolved.map((p) => ({ confidence: p.confidence, score: p.score })),
+    resolved.map((p) => ({ confidence: p.confidence, score: p.score }))
   );
   const verdict = calibrationVerdict(calibrationRows);
 
@@ -162,7 +185,7 @@ export default async function DashboardPage() {
       score: p.score,
       category: p.question.category,
       reasoning: readReasoning(p.reflection?.reasoning),
-    })),
+    }))
   );
 
   // Journal: only days with actual written reflections. Pass per-prediction
@@ -184,7 +207,7 @@ export default async function DashboardPage() {
         : null,
     })),
     dailyReflections.map((r) => ({ date: r.date, text: r.text })),
-    { limitDays: DASHBOARD_JOURNAL_DAYS, timeZone },
+    { limitDays: DASHBOARD_JOURNAL_DAYS, timeZone }
   );
 
   // Pending → carousel items. Overdue = the question's resolution date is
@@ -196,36 +219,32 @@ export default async function DashboardPage() {
     questionText: p.question.text,
     answer: p.answer,
     confidence: p.confidence,
-    resolvesLabel: `resolves ${formatShortDate(p.question.resolutionDate, timeZone)}`,
+    resolvesLabel: `resolves ${formatShortDate(
+      p.question.resolutionDate,
+      timeZone
+    )}`,
     overdue: p.question.resolutionDate < now,
   }));
 
   const resolvedPreview = resolved.slice(0, DASHBOARD_RESOLVED_PREVIEW);
 
   return (
-    <div className="wrap-wide pt-6 pb-12">
-      <header className="flex items-end justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-3">
-            <p className="label">Hello, {user.name}</p>
-            <Link
-              href="/dashboard/account"
-              className="text-[11px] font-semibold uppercase tracking-wider text-muted underline decoration-line underline-offset-4 hover:text-ink"
-            >
-              Account
-            </Link>
-          </div>
-          <h1 className="display mt-1 text-[40px] leading-[0.95] sm:text-5xl">
-            How wrong are you today?
-          </h1>
-        </div>
-        <Link
-          href="/play"
-          className="btn-accent hidden shrink-0 sm:inline-flex"
-        >
-          Play today
-        </Link>
-      </header>
+    <div className="approved-ux ux-screen pb-12">
+      {identity && (
+        <Identity
+          username={identity.username}
+          rank={identity.rank}
+          title={identity.rankTitle}
+          edge={allTimeScore}
+          honors={honors.map((h) => ({
+            ...h,
+            createdAt: h.createdAt.toISOString(),
+          }))}
+          eventId={rankEvent?.id}
+          memberSince={user.createdAt.toISOString()}
+        />
+      )}
+      <AroundYou userId={user.id} />
 
       <div className="mt-6">
         <Streak stats={streakStats} />
@@ -280,6 +299,10 @@ export default async function DashboardPage() {
         />
       </section>
 
+      <CompetitiveRecord
+        userId={user.id}
+        username={user.username ?? "player"}
+      />
       <section className="mt-10">
         <Calibration rows={calibrationRows} verdict={verdict} />
         <ThinkingProfile profile={thinkingProfile} />
@@ -337,8 +360,7 @@ export default async function DashboardPage() {
                 </div>
                 <p className="mt-2 font-semibold">{p.question.text}</p>
                 <p className="mt-1 text-sm text-muted">
-                  You said{" "}
-                  <strong className="text-ink">{p.answer}</strong> @{" "}
+                  You said <strong className="text-ink">{p.answer}</strong> @{" "}
                   {p.confidence}% · Reality said{" "}
                   <strong className="text-ink">
                     {p.question.correctAnswer}

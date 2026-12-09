@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { EdgeOutcomes } from "./EdgeOutcomes";
+import { FriendReveal, ChallengeButton } from "./SocialActions";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { QuestionCard, type QuestionForPlay } from "./QuestionCard";
@@ -13,10 +15,7 @@ import { Countdown } from "./Countdown";
 import { FlameIcon } from "./icons/FlameIcon";
 import { TrophyIcon } from "./icons/TrophyIcon";
 import { CheckCircleIcon } from "./icons/CheckCircleIcon";
-import {
-  clearStoredDeadline,
-  getStoredDeadline,
-} from "@/lib/questionTimer";
+import { clearStoredDeadline, getStoredDeadline } from "@/lib/questionTimer";
 import {
   hapticError,
   hapticLight,
@@ -43,8 +42,18 @@ type Props = {
 };
 
 type SubmitResponse = {
-  prediction: { id: string; answer: Answer; confidence: number; score: number | null };
-  question: { correctAnswer: Answer | null };
+  prediction: {
+    id: string;
+    answer: Answer;
+    confidence: number;
+    score: number | null;
+  };
+  question: {
+    correctAnswer: Answer | null;
+    id: string;
+    text: string;
+    category: string;
+  };
   crowd: CrowdStats;
   feedback: string;
 };
@@ -63,7 +72,7 @@ export function PlayClient({
   // as already-answered (the server pre-filters today, but we keep the prop
   // for defense if a stale RSC payload sneaks one through).
   const [answeredIds, setAnsweredIds] = useState<Set<string>>(
-    () => new Set(initialAnsweredIds),
+    () => new Set(initialAnsweredIds)
   );
   const [skippedIds, setSkippedIds] = useState<Set<string>>(() => new Set());
 
@@ -85,9 +94,6 @@ export function PlayClient({
     questionId: string;
     token: string;
   } | null>(null);
-
-  const [reflection, setReflection] = useState("");
-  const [reflectionSaved, setReflectionSaved] = useState(false);
 
   // Per-prediction reasoning gate. After Lock It In, the user MUST submit
   // reasoning (at least one chip) before "Next question" becomes
@@ -127,12 +133,13 @@ export function PlayClient({
 
   const remaining = useMemo(
     () => questions.filter((q) => !passedIds.has(q.id)),
-    [questions, passedIds],
+    [questions, passedIds]
   );
   const current = remaining[0] ?? null;
-  const roundToken = preparedRound?.questionId === current?.id
-    ? preparedRound?.token ?? null
-    : null;
+  const roundToken =
+    preparedRound?.questionId === current?.id
+      ? preparedRound?.token ?? null
+      : null;
 
   // ── DAILY-CAP-AWARE PROGRESS ──────────────────────────────────────────
   // SERVER-AUTHORITATIVE today count. Seeded from the prop on mount, then
@@ -141,7 +148,8 @@ export function PlayClient({
   // the dashboard and falsely triggered DoneScreen at 5 real saves.
   const [todayCount, setTodayCount] = useState<number>(todayProgress);
   const totalToday = todayCount;
-  const progressPct = dailyCap === 0 ? 0 : Math.min(100, (totalToday / dailyCap) * 100);
+  const progressPct =
+    dailyCap === 0 ? 0 : Math.min(100, (totalToday / dailyCap) * 100);
   const allDoneToday = totalToday >= dailyCap;
 
   // Prepare only the current visible card. Background expiry and time spent
@@ -164,7 +172,10 @@ export function PlayClient({
         });
         const data = await res.json();
         if (cancelled) return;
-        if (document.hidden) { requested = false; return; }
+        if (document.hidden) {
+          requested = false;
+          return;
+        }
         if (res.ok && data.roundToken)
           setPreparedRound({ questionId: id!, token: data.roundToken });
         else setError(data.error || "Could not prepare this question.");
@@ -188,10 +199,6 @@ export function PlayClient({
         todayCount={totalToday}
         dailyCap={dailyCap}
         nextMidnightIso={nextMidnightIso}
-        reflection={reflection}
-        setReflection={setReflection}
-        reflectionSaved={reflectionSaved}
-        setReflectionSaved={setReflectionSaved}
       />
     );
   }
@@ -267,7 +274,9 @@ export function PlayClient({
       // check is still in force as a backstop.
       const storedDeadline = getStoredDeadline(current.id);
       const questionStartedAt =
-        storedDeadline != null ? storedDeadline - QUESTION_DURATION_MS : Date.now();
+        storedDeadline != null
+          ? storedDeadline - QUESTION_DURATION_MS
+          : Date.now();
 
       const res = await fetch("/api/play/predict", {
         method: "POST",
@@ -344,7 +353,15 @@ export function PlayClient({
           hapticError();
         }
       }
-      setResult(data);
+      setResult({
+        ...data,
+        question: {
+          ...data.question,
+          id: current.id,
+          text: current.text,
+          category: current.category,
+        },
+      });
       // No router.refresh() here. On the final daily question the
       // server returns PlayEmptyState (cap-reached) instead of
       // PlayClient when remainingToday hits 0, which would unmount the
@@ -378,7 +395,7 @@ export function PlayClient({
   }
 
   return (
-    <div className="wrap pt-3 sm:pt-4">
+    <div className="approved-ux ux-screen pt-3 sm:pt-4">
       {/* Progress = today's unique predictions across all sessions */}
       <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
         <span className="tabular-nums">
@@ -408,6 +425,7 @@ export function PlayClient({
         {result ? (
           <>
             <ResultCard
+              question={result.question}
               answer={result.prediction.answer}
               confidence={result.prediction.confidence}
               correctAnswer={result.question.correctAnswer}
@@ -419,11 +437,15 @@ export function PlayClient({
                 "Next question" stays disabled until ReasoningInput calls
                 onSubmitted. Keyed on prediction.id so each question gets a
                 fresh panel and the chips reset between predictions. */}
+            <FriendReveal questionId={result.question.id} />
             <ReasoningInput
               key={result.prediction.id}
               predictionId={result.prediction.id}
               onSubmitted={() => setReasoningSaved(true)}
             />
+            {reasoningSaved && (
+              <ChallengeButton questionId={result.question.id} />
+            )}
             <button
               onClick={goNext}
               disabled={!reasoningSaved}
@@ -457,6 +479,7 @@ export function PlayClient({
                 onChange={setConfidence}
                 disabled={submitting}
               />
+              {confidence && <EdgeOutcomes confidence={confidence} />}
               {error && <p className="mt-3 text-sm text-bad">{error}</p>}
               <button
                 onClick={lockIn}
@@ -466,8 +489,8 @@ export function PlayClient({
                 {submitting
                   ? "Saving..."
                   : !roundToken
-                    ? "Preparing round..."
-                    : "Lock It In"}
+                  ? "Preparing round..."
+                  : "Lock It In"}
               </button>
             </div>
           </>
@@ -483,32 +506,11 @@ function DoneScreen({
   todayCount,
   dailyCap,
   nextMidnightIso,
-  reflection,
-  setReflection,
-  reflectionSaved,
-  setReflectionSaved,
 }: {
   todayCount: number;
   dailyCap: number;
   nextMidnightIso: string;
-  reflection: string;
-  setReflection: (s: string) => void;
-  reflectionSaved: boolean;
-  setReflectionSaved: (b: boolean) => void;
 }) {
-  async function saveReflection() {
-    if (!reflection.trim()) {
-      setReflectionSaved(true);
-      return;
-    }
-    await fetch("/api/play/reflection", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: reflection.trim() }),
-    });
-    setReflectionSaved(true);
-  }
-
   return (
     <div className="wrap pt-8 sm:pt-10">
       <p className="label">Today</p>
@@ -552,43 +554,6 @@ function DoneScreen({
         <p className="mt-3 text-sm text-paper/70">
           New predictions every midnight, your time.
         </p>
-      </div>
-
-      <div className="card mt-3">
-        <div className="label">One last thing</div>
-        <h2 className="display mt-1 text-2xl sm:text-3xl">
-          What would change your mind?
-        </h2>
-        <p className="mt-2 text-sm text-muted">
-          Optional. A quick note for future-you.
-        </p>
-
-        {!reflectionSaved ? (
-          <>
-            <textarea
-              className="input mt-4 min-h-[120px]"
-              placeholder="A new piece of evidence, a person changing their tune, a number crossing a line..."
-              value={reflection}
-              onChange={(e) => setReflection(e.target.value)}
-            />
-            <div className="mt-3 flex gap-2">
-              <button
-                onClick={saveReflection}
-                className="btn-primary flex-1 sm:flex-none"
-              >
-                Save
-              </button>
-              <button
-                onClick={() => setReflectionSaved(true)}
-                className="btn-ghost flex-1 sm:flex-none"
-              >
-                Skip
-              </button>
-            </div>
-          </>
-        ) : (
-          <p className="mt-3 text-muted">Saved. Reality is on the clock.</p>
-        )}
       </div>
 
       <div className="mt-8 flex flex-col gap-2 sm:flex-row">

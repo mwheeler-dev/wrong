@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
+import { notify } from "@/lib/social/data";
 import { type Answer } from "@/lib/scoring";
 
 // Mark a question as RESOLVED and score every existing prediction on it.
@@ -29,7 +30,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
   if (correctAnswer !== "YES" && correctAnswer !== "NO") {
     return NextResponse.json(
       { error: "correctAnswer must be YES or NO" },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -52,7 +53,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
         error:
           "This question changed since the AI check. Check it again before approving.",
       },
-      { status: 409 },
+      { status: 409 }
     );
   }
 
@@ -65,14 +66,25 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
     }),
     // Correct predictions: +confidence. IS NULL gate = idempotent retry.
     prisma.$executeRaw(
-      Prisma.sql`UPDATE "Prediction" SET "score" = "confidence", "resolvedAt" = NOW() WHERE "questionId" = ${id} AND "answer" = ${correctAnswer} AND "score" IS NULL`,
+      Prisma.sql`UPDATE "Prediction" SET "score" = "confidence", "resolvedAt" = NOW() WHERE "questionId" = ${id} AND "answer" = ${correctAnswer} AND "score" IS NULL`
     ),
     // Wrong predictions: -confidence.
     prisma.$executeRaw(
-      Prisma.sql`UPDATE "Prediction" SET "score" = -"confidence", "resolvedAt" = NOW() WHERE "questionId" = ${id} AND "answer" = ${wrongAnswer} AND "score" IS NULL`,
+      Prisma.sql`UPDATE "Prediction" SET "score" = -"confidence", "resolvedAt" = NOW() WHERE "questionId" = ${id} AND "answer" = ${wrongAnswer} AND "score" IS NULL`
     ),
   ]);
 
+  const players = await prisma.prediction.findMany({
+    where: { questionId: id },
+    select: { userId: true, score: true },
+  });
+  for (const player of players)
+    await notify(
+      player.userId,
+      `resolved:${id}:${player.userId}`,
+      `Reality has spoken. · Your call just resolved. The receipts are in.`,
+      "/dashboard/resolved"
+    );
   // Invalidate the pages that read prediction state so the user sees the
   // newly-scored row without a manual reload. Previously this was missing
   // and contributed to the "stuck Pending" appearance even after the

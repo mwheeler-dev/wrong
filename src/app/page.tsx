@@ -1,79 +1,119 @@
 import Link from "next/link";
+import { PublicHome } from "@/components/PublicHome";
+import { prisma } from "@/lib/prisma";
+import { countTodaysPredictions } from "@/lib/daily";
+import { getUserTimezone } from "@/lib/session";
+import { AroundYou } from "@/components/AroundYou";
+import { playerSummary } from "@/lib/social/data";
+import { seasonKey } from "@/lib/social/rules";
+import { HomeDemo } from "@/components/HomeDemo";
 import { getCurrentUser } from "@/lib/session";
 
 export default async function LandingPage() {
   const user = await getCurrentUser();
-  const primaryHref = user ? "/play" : "/signup";
-  const primaryLabel = user ? "Play today" : "Sign up to play";
-
-  return (
-    <div>
-      {/* Hero */}
-      <section className="wrap pt-10 sm:pt-16">
-        <div className="fade-in">
-          <div className="flex items-baseline">
-            <h1 className="display text-[88px] leading-[0.85] sm:text-[140px]">
-              Wrong<span className="text-accent pulse-dot">.</span>
-            </h1>
+  if (user) {
+    const [progress, identity, teams, results] = await Promise.all([
+      countTodaysPredictions(user.id, getUserTimezone(user)),
+      playerSummary(user.id),
+      prisma.teamMember.findMany({
+        where: { userId: user.id, season: seasonKey() },
+        include: { team: true },
+      }),
+      prisma.prediction.findMany({
+        where: { userId: user.id, score: { not: null } },
+        include: { question: { select: { text: true } } },
+        orderBy: { resolvedAt: "desc" },
+        take: 3,
+      }),
+    ]);
+    return (
+      <div className="wrap-wide py-8">
+        <p className="label">Your daily reality check</p>
+        <h1 className="display mt-3 text-5xl">Make today’s calls.</h1>
+        <div className="streak-card mt-5 p-6">
+          <p className="label text-accent">
+            @{user.username ?? "player"} · {identity?.rankTitle}
+          </p>
+          <p className="display mt-4 text-7xl">
+            {progress}
+            <span className="text-3xl text-paper/50"> / 10</span>
+          </p>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-paper/20">
+            <div
+              className="h-full bg-accent"
+              style={{ width: Math.min(100, progress * 10) + "%" }}
+            />
           </div>
-          <p className="display mt-3 text-[40px] leading-[0.95] sm:mt-6 sm:text-6xl">
-            How wrong are you today?
-          </p>
-          <p className="mt-4 max-w-md text-base text-muted sm:text-lg">
-            Ten questions. Yes or no. Pick your confidence. Reality keeps score.
-          </p>
-
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link href={primaryHref} className="btn-accent w-full text-base sm:w-auto sm:px-7">
-              {primaryLabel}
-            </Link>
-            {!user && (
-              <Link href="/login" className="btn-ghost w-full text-sm sm:w-auto">
-                I have an account
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="wrap mt-14 sm:mt-20">
-        <p className="label">How it works</p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Step n={1} title="Predict" body="Ten quick yes/no questions about the real world." />
-          <Step n={2} title="Commit" body="Choose 60, 70, 80, or 90 percent confidence. That's your wager." />
-          <Step
-            n={3}
-            title="Get scored"
-            body="If you're right, you gain the number of points you risked. If you're wrong, you lose them."
-          />
-        </div>
-      </section>
-
-      {/* Closing CTA */}
-      <section className="wrap mt-16 mb-20 sm:mt-24">
-        <div className="rounded-3xl bg-ink p-6 text-paper sm:p-8">
-          <p className="display text-3xl sm:text-4xl">
-            Stop being<br />vaguely confident.
-          </p>
           <p className="mt-3 text-paper/70">
-            Wrong. turns gut feelings into numbers. Then it grades you.
+            {progress >= 10
+              ? "Today’s calls are in. Reality is next."
+              : "Your confidence. Your call. Your Edge."}
           </p>
-          <Link href={primaryHref} className="btn-accent mt-6 inline-flex">
-            {primaryLabel}
+          <Link
+            href={progress >= 10 ? "/dashboard" : "/play"}
+            className="btn-accent mt-5"
+          >
+            {progress >= 10 ? "See your record" : "Play today"}
           </Link>
         </div>
-      </section>
-    </div>
-  );
-}
-
-function Step({ n, title, body }: { n: number; title: string; body: string }) {
-  return (
-    <div className="card">
-      <div className="display text-accent text-5xl leading-none">{String(n).padStart(2, "0")}</div>
-      <p className="mt-3 text-lg font-bold">{title}</p>
-      <p className="mt-1 text-sm text-muted">{body}</p>
-    </div>
-  );
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <Link className="card" href="/leaderboards">
+            <p className="label">Lifetime Edge</p>
+            <p className="display mt-2 text-4xl">{identity?.edge ?? 0}</p>
+            <p className="mt-2 text-sm text-muted">See your standing</p>
+          </Link>
+          <Link className="card" href="/dashboard">
+            <p className="label">Your judgment</p>
+            <p className="display mt-2 text-4xl">
+              {identity?.accuracy === null
+                ? "—"
+                : `${identity?.accuracy ?? 0}%`}
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              {identity?.samples ?? 0} resolved calls
+            </p>
+          </Link>
+        </div>
+        <AroundYou userId={user.id} />
+        {teams.length > 0 && (
+          <section className="mt-6">
+            <h2 className="display text-3xl">Your lineup</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {teams.map((m) => (
+                <Link
+                  className="card bg-accent"
+                  key={m.id}
+                  href={`/teams/${m.teamId}`}
+                >
+                  <p className="label">{m.division.toLowerCase()} HQ</p>
+                  <p className="display mt-3 text-3xl break-words">
+                    {m.team.emblem} {m.team.name}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        {results.length > 0 && (
+          <section className="mt-6">
+            <h2 className="display text-3xl">Reality has spoken.</h2>
+            {results.map((p) => (
+              <Link
+                key={p.id}
+                href="/dashboard/resolved"
+                className="card mt-3 flex items-center justify-between gap-4"
+              >
+                <p className="font-bold">{p.question.text}</p>
+                <span className="display shrink-0 text-3xl">
+                  {p.score! > 0 ? "+" : ""}
+                  {p.score}
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
+      </div>
+    );
+  }
+  return <PublicHome />;
 }

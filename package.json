@@ -12,7 +12,9 @@
     "prisma:studio": "prisma studio",
     "seed": "tsx prisma/seed.ts",
     "cards:export": "tsx scripts/cards/export.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:integration": "node scripts/test-social.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.4",
@@ -28,18 +30,24 @@
     "clsx": "^2.1.1",
     "jose": "^5.9.6",
     "next": "^14.2.35",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
+    "@playwright/test": "^1.65.2",
+    "@sparticuz/chromium": "^158.0.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.17.6",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "autoprefixer": "^10.4.20",
+    "embedded-postgres": "^19.0.0-beta.20",
     "eslint": "^8.57.1",
     "eslint-config-next": "14.2.35",
+    "pg": "^8.23.1",
     "postcss": "^8.4.49",
     "prisma": "^5.22.0",
     "tailwindcss": "^3.4.14",

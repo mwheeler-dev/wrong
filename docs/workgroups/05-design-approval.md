@@ -1,0 +1,1 @@
+User approved final WG05 design including balanced social record posters, permanent badge shelf, unique badge descriptions, six escalating promotion ceremonies and limited editions. All prior WG05 specifications retained, latest revisions take precedence. Design approval only; implementation, testing and deployment outstanding.

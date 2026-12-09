@@ -18,7 +18,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function PlayPage() {
+export default async function PlayPage({searchParams}: {searchParams:{question?:string}}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
@@ -102,6 +102,10 @@ export default async function PlayPage() {
     },
   });
 
+  if (searchParams.question) {
+    const requested=await prisma.question.findFirst({where:{id:searchParams.question,publishDate:{lte:now},status:"PENDING",predictions:{none:{userId}},OR:[{closesToPredictionsAt:{gt:now}},{closesToPredictionsAt:null,resolutionDate:{gt:now}}]},select:{id:true,text:true,category:true,resolutionDate:true,closesToPredictionsAt:true,sourceUrl:true}});
+    if(requested){const index=batch.findIndex(q=>q.id===requested.id);if(index>=0)batch.splice(index,1);batch.unshift(requested);batch.splice(remainingToday);}
+  }
   // POOL-EMPTY — no eligible questions for this user right now, but the
   // user is still within their daily cap. Copy acknowledges they CAN play
   // when reality publishes more; we never tell them "come back tomorrow"

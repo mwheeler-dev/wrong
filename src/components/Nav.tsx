@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type Props = {
-  user: { id: string; name: string; email: string } | null;
+  user: { id: string } | null;
   isAdmin: boolean;
 };
 
@@ -31,34 +31,41 @@ export function Nav({ user, isAdmin }: Props) {
 
   const signedIn = !!user;
 
-  // Shared primary tabs (visible to everyone)
-  const items: { href: string; label: string }[] = signedIn
-    ? [
-        { href: "/about", label: "About" },
-        { href: "/play", label: "Play" },
-        { href: "/dashboard", label: "You" },
-        { href: "/leagues", label: "Leagues" },
-        { href: "/leaderboards", label: "Boards" },
-        ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
-      ]
-    : [
-        { href: "/about", label: "About" },
-        { href: "/play", label: "Play" },
-        { href: "/leagues", label: "Leagues" },
-        { href: "/leaderboards", label: "Boards" },
-      ];
+  const items = [
+    { href: "/about", label: "About Us" },
+    { href: "/how-to-play", label: "How to Play" },
+    { href: "/faqs", label: "FAQs" },
+    { href: "/support", label: "Support" },
+    { href: "/privacy", label: "Privacy" },
+    { href: "/terms", label: "Terms" },
+    ...(signedIn
+      ? [
+          { href: "/friends", label: "Friends" },
+          { href: "/notifications", label: "Notifications" },
+          { href: "/dashboard/account", label: "Account settings" },
+        ]
+      : []),
+    ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
+  ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-line bg-paper/90 backdrop-blur">
       <div className="wrap-wide flex h-14 items-center justify-between">
         <Link href="/" className="display flex items-baseline gap-0 text-2xl">
           Wrong<span className="text-accent">.</span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 text-sm font-semibold sm:flex">
+        <nav className="hidden">
           {items.map((it) => (
-            <NavLink key={it.href} href={it.href} active={(pathname === it.href || (it.href === "/play" && pathname.startsWith("/play/")))}>
+            <NavLink
+              key={it.href}
+              href={it.href}
+              active={
+                pathname === it.href ||
+                (it.href === "/play" && pathname.startsWith("/play/"))
+              }
+            >
               {it.label}
             </NavLink>
           ))}
@@ -73,7 +80,10 @@ export function Nav({ user, isAdmin }: Props) {
               <NavLink href="/login" active={pathname === "/login"}>
                 Sign in
               </NavLink>
-              <Link href="/signup" className="btn-primary ml-1 px-4 py-2 text-sm">
+              <Link
+                href="/signup"
+                className="btn-primary ml-1 px-4 py-2 text-sm"
+              >
                 Sign up
               </Link>
             </>
@@ -84,16 +94,20 @@ export function Nav({ user, isAdmin }: Props) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-ink/5 sm:hidden"
+          className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-ink/5"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
         >
           <span className="relative block h-3 w-5">
             <span
-              className={`absolute left-0 top-0 h-[2px] w-full bg-ink transition ${open ? "translate-y-[6px] rotate-45" : ""}`}
+              className={`absolute left-0 top-0 h-[2px] w-full bg-ink transition ${
+                open ? "translate-y-[6px] rotate-45" : ""
+              }`}
             />
             <span
-              className={`absolute bottom-0 left-0 h-[2px] w-full bg-ink transition ${open ? "-translate-y-[6px] -rotate-45" : ""}`}
+              className={`absolute bottom-0 left-0 h-[2px] w-full bg-ink transition ${
+                open ? "-translate-y-[6px] -rotate-45" : ""
+              }`}
             />
           </span>
         </button>
@@ -101,8 +115,8 @@ export function Nav({ user, isAdmin }: Props) {
 
       {/* Mobile drawer */}
       <div
-        className={`fixed inset-x-0 top-14 z-40 origin-top transform border-b border-line bg-paper transition sm:hidden ${
-          open ? "scale-y-100 opacity-100" : "pointer-events-none scale-y-95 opacity-0"
+        className={`fixed inset-x-0 top-14 z-40 origin-top transform border-b border-line bg-paper transition ${
+          open ? "scale-y-100 opacity-100" : "hidden"
         }`}
       >
         <div className="wrap py-3">
@@ -112,7 +126,10 @@ export function Nav({ user, isAdmin }: Props) {
                 <Link
                   href={it.href}
                   className={`flex h-12 items-center rounded-2xl px-3 text-base font-semibold ${
-                    (pathname === it.href || (it.href === "/play" && pathname.startsWith("/play/"))) ? "bg-ink text-paper" : "text-ink hover:bg-ink/5"
+                    pathname === it.href ||
+                    (it.href === "/play" && pathname.startsWith("/play/"))
+                      ? "bg-ink text-paper"
+                      : "text-ink hover:bg-ink/5"
                   }`}
                 >
                   {it.label}

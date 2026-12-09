@@ -48,7 +48,7 @@ export async function POST(
     // Prisma's Json field accepts a JS value directly; we hand it the
     // normalized token array verbatim.
     create: { predictionId, reasoning, text },
-    update: { reasoning, text },
+    update: { reasoning, ...(typeof body?.text === "string" ? { text } : {}) },
   });
 
   revalidatePath("/dashboard");

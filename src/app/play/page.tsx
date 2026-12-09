@@ -9,7 +9,7 @@ import { TrophyIcon } from "@/components/icons/TrophyIcon";
 
 export const dynamic = "force-dynamic";
 
-export default async function PlayIntroPage() {
+export default async function PlayIntroPage({searchParams}: {searchParams: {question?:string}}) {
   const user = await getCurrentUser();
   const returningPlayer = !!user && hasStartedPlayToday(user.playIntroStartedAt, getUserTimezone(user));
   return (
@@ -37,14 +37,14 @@ export default async function PlayIntroPage() {
           <CategoryIcon category="Science" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
           <div>
             <h2 className="text-sm font-bold">Show your thinking.</h2>
-            <p className="mt-1 text-[13px] leading-[18px] text-muted">After each answer, pick Intuition, Research, or Experience to continue. Personal notes are optional.</p>
+            <p className="mt-1 text-[13px] leading-[18px] text-muted">After each answer, pick Intuition, Research, or Experience to continue.</p>
           </div>
         </li>
       </ol>
 
       <div className="mt-3 flex items-center justify-center gap-2 text-center text-xs leading-4 text-muted"><TrophyIcon className="h-5 w-5 shrink-0 text-ink" /><p>Up to {DAILY_CAP} predictions a day. Complete all {DAILY_CAP} to build your streak. Resets at midnight, your time.</p></div>
       <form action="/api/play/start" method="post" className="mt-3">
-        <button type="submit" className="btn-accent w-full text-base">{returningPlayer ? "Continue playing" : "Play"}<span aria-hidden className="ml-2">→</span></button>
+        <input type="hidden" name="question" value={searchParams.question??""}/><button type="submit" className="btn-accent w-full text-base">{returningPlayer ? "Continue playing" : "Play"}<span aria-hidden className="ml-2">→</span></button>
       </form>
       <p className="mt-2 text-center text-xs leading-4 text-muted">Reality settles the results. Track your predictions in <strong>You</strong> and your Edge ranking on <strong>Boards</strong>.</p>
       {!user && <p className="mt-2 text-center text-xs text-muted"><Link href="/login" className="underline">Sign in</Link> or <Link href="/signup" className="underline">create an account</Link> to play.</p>}

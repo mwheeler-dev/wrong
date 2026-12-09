@@ -15,7 +15,11 @@ function getSecret(): Uint8Array {
 }
 
 export async function createSession(userId: string) {
-  const token = await new SignJWT({ sub: userId })
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { sessionVersion: true },
+  });
+  const token = await new SignJWT({ sub: userId, v: user.sessionVersion })
     .setProtectedHeader({ alg: ALG })
     .setIssuedAt()
     .setExpirationTime("30d")
@@ -47,13 +51,19 @@ export function clearSession() {
 // Read the user id from the signed cookie. JWT-only — does not check the DB.
 // Internal helper; outside callers should prefer getCurrentUserId / getCurrentUser
 // which also verify the user still exists in the database.
-async function readJwtUserId(): Promise<string | null> {
+async function readJwtUserId(): Promise<{
+  id: string;
+  version: number;
+} | null> {
   const token = cookies().get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, getSecret());
     if (typeof payload.sub !== "string") return null;
-    return payload.sub;
+    return {
+      id: payload.sub,
+      version: typeof payload.v === "number" ? payload.v : 0,
+    };
   } catch {
     return null;
   }
@@ -63,12 +73,13 @@ async function readJwtUserId(): Promise<string | null> {
 // in the database. Otherwise returns null — orphaned cookies (valid JWT, no row)
 // are treated as logged-out.
 export async function getCurrentUser() {
-  const id = await readJwtUserId();
-  if (!id) return null;
-  return prisma.user.findUnique({
-    where: { id },
+  const claims = await readJwtUserId();
+  if (!claims) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: claims.id },
     select: {
       id: true,
+      sessionVersion: true,
       name: true,
       username: true,
       usernameChangedAt: true,
@@ -78,6 +89,18 @@ export async function getCurrentUser() {
       timezone: true,
     },
   });
+  if (!user || user.sessionVersion !== claims.version) return null;
+  return user;
+}
+
+export async function revokeSession() {
+  const user = await getCurrentUser();
+  if (user)
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { sessionVersion: { increment: 1 } },
+    });
+  clearSession();
 }
 
 /**
@@ -85,7 +108,7 @@ export async function getCurrentUser() {
  * (America/New_York) when the stored value is missing or invalid.
  */
 export function getUserTimezone(
-  user: { timezone?: string | null } | null | undefined,
+  user: { timezone?: string | null } | null | undefined
 ): string {
   if (!user) return DEFAULT_TIMEZONE;
   return resolveTimezone(user.timezone);

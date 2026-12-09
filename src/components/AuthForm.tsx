@@ -1,13 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { safeReturn } from "@/lib/social/rules";
 
 type Mode = "login" | "signup";
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("next");
+    if (value) setNext(safeReturn(value));
+  }, []);
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -48,18 +54,23 @@ export function AuthForm({ mode }: { mode: Mode }) {
         // older browsers may throw — ignore, server will default
       }
 
-      const res = await fetch(isSignup ? "/api/auth/signup" : "/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, username, email, password, timezone }),
-      });
+      const res = await fetch(
+        isSignup ? "/api/auth/signup" : "/api/auth/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, username, email, password, timezone }),
+        }
+      );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "Something went wrong.");
         setLoading(false);
         return;
       }
-      router.push("/play");
+      router.push(
+        safeReturn(new URLSearchParams(window.location.search).get("next"))
+      );
       router.refresh();
     } catch {
       setError("Network error.");
@@ -75,7 +86,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate={false}>
         {isSignup && (
           <div>
-            <label className="label" htmlFor="name">Name (private)</label>
+            <label className="label" htmlFor="name">
+              Name (private)
+            </label>
             <input
               id="name"
               className="input mt-1"
@@ -88,17 +101,33 @@ export function AuthForm({ mode }: { mode: Mode }) {
         )}
         {isSignup && (
           <div>
-            <label className="label" htmlFor="username">Username</label>
-            <input id="username" className="input mt-1" value={username}
+            <label className="label" htmlFor="username">
+              Username
+            </label>
+            <input
+              id="username"
+              className="input mt-1"
+              value={username}
               onChange={(e) => setUsername(e.target.value.toLowerCase())}
-              required minLength={8} maxLength={24} pattern="[a-zA-Z0-9_]{8,24}"
-              autoComplete="username" autoCapitalize="none" spellCheck={false}
-              aria-describedby="username-help" />
-            <p id="username-help" className="mt-1 text-xs text-muted">Public on Boards. Use 8–24 letters, numbers, or underscores. You can change it once every 72 hours.</p>
+              required
+              minLength={8}
+              maxLength={24}
+              pattern="[a-zA-Z0-9_]{8,24}"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby="username-help"
+            />
+            <p id="username-help" className="mt-1 text-xs text-muted">
+              Public on Boards. Use 8–24 letters, numbers, or underscores. You
+              can change it once every 72 hours.
+            </p>
           </div>
         )}
         <div>
-          <label className="label" htmlFor="email">Email</label>
+          <label className="label" htmlFor="email">
+            Email
+          </label>
           <input
             id="email"
             type="email"
@@ -110,7 +139,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
           />
         </div>
         <div>
-          <label className="label" htmlFor="password">Password</label>
+          <label className="label" htmlFor="password">
+            Password
+          </label>
           <input
             id="password"
             type="password"
@@ -173,7 +204,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </button>
       </form>
 
-      <Link href={altHref} className="mt-6 inline-block text-sm text-muted hover:text-ink">
+      <Link
+        href={next ? `${altHref}?next=${encodeURIComponent(next)}` : altHref}
+        className="mt-6 inline-block text-sm text-muted hover:text-ink"
+      >
         {altLabel}
       </Link>
     </div>

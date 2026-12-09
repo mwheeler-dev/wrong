@@ -8,7 +8,7 @@ import {
 } from "../src/lib/questionDiversity";
 import { generationOptions } from "../src/lib/questionGeneration";
 
-test("mixed runs cover all eight categories with balanced counts across five-question groups", () => {
+test("mixed runs prioritize socially relevant topics and preserve explicit category requests", () => {
   const history = [
     ...Array.from({ length: 20 }, () => ({
       text: "Will the World Series reach Game 7?",
@@ -24,19 +24,26 @@ test("mixed runs cover all eight categories with balanced counts across five-que
     })),
   ];
   const full = researchPlan(20, 20, 0, "", "fixture-seed", history, []);
-  assert.equal(new Set(full.map((slot) => slot.category)).size, 8);
-  for (const category of new Set(full.map((slot) => slot.category)))
-    assert.ok(
-      [2, 3].includes(full.filter((slot) => slot.category === category).length),
-    );
-  assert.equal(new Set(full.slice(0, 5).map((slot) => slot.category)).size, 5);
+  // The approved audience mix gives Culture, Entertainment, and Sports more
+  // coverage than investor or administrative news. Category requests still win.
+  assert.ok(new Set(full.map((slot) => slot.category)).size >= 6);
   assert.ok(
-    full
-      .slice(0, 5)
-      .every(
-        (slot) => !["Sports", "Politics", "Science"].includes(slot.category!),
-      ),
+    full.filter((slot) =>
+      ["Culture", "Entertainment", "Sports"].includes(slot.category!)
+    ).length >= 12
   );
+  assert.ok(full.filter((slot) => slot.category === "Business").length <= 2);
+  const business = researchPlan(
+    5,
+    5,
+    0,
+    "Business",
+    "fixture-seed",
+    history,
+    []
+  );
+  assert.equal(business.length, 5);
+  assert.ok(business.every((slot) => slot.category === "Business"));
   assert.deepEqual(
     researchPlan(
       5,
@@ -49,9 +56,9 @@ test("mixed runs cover all eight categories with balanced counts across five-que
         text: "Fixture",
         category: slot.category!,
         researchSlot: slot.id,
-      })),
+      }))
     ),
-    full.slice(5, 10),
+    full.slice(5, 10)
   );
 });
 
@@ -64,7 +71,7 @@ test("replacement plans fill missing slots rather than restarting or repeating s
   const plan = researchPlan(2, 5, 0, "Culture", "fixture-seed", [], accepted);
   assert.deepEqual(
     plan.map((slot) => slot.id),
-    ["slot-1", "slot-3"],
+    ["slot-1", "slot-3"]
   );
   assert.ok(plan.every((slot) => slot.category === "Culture"));
 });
@@ -100,9 +107,9 @@ test("aliases and recent topic saturation block rewrites about World Series, Tru
         history,
         [],
         [],
-        "",
+        ""
       )!,
-      /overrepresented/,
+      /overrepresented/
     );
   }
 });
@@ -131,9 +138,9 @@ test("new topics survive while repeated people, events and source stories are re
       [],
       [],
       [first],
-      "",
+      ""
     )!,
-    /repeated/,
+    /repeated/
   );
   const different = {
     ...first,
@@ -151,9 +158,9 @@ test("new topics survive while repeated people, events and source stories are re
       [],
       [],
       [first],
-      "",
+      ""
     )!,
-    /event/,
+    /event/
   );
   assert.match(
     diversityIssue(
@@ -162,13 +169,13 @@ test("new topics survive while repeated people, events and source stories are re
       [],
       [],
       [first],
-      "",
+      ""
     )!,
-    /story/,
+    /story/
   );
   assert.match(
     diversityIssue(different, plan, [], [different], [], "")!,
-    /repeated/,
+    /repeated/
   );
   assert.match(
     diversityIssue(
@@ -177,9 +184,9 @@ test("new topics survive while repeated people, events and source stories are re
       [],
       [],
       [],
-      "",
+      ""
     )!,
-    /assigned/,
+    /assigned/
   );
 });
 
@@ -201,7 +208,7 @@ test("explicit subject requests can share an artist but still require different 
   };
   assert.equal(
     diversityIssue(second, plan, [], [], [first], "Beyoncé news"),
-    null,
+    null
   );
   assert.match(
     diversityIssue(
@@ -210,20 +217,20 @@ test("explicit subject requests can share an artist but still require different 
       [],
       [],
       [first],
-      "Beyoncé news",
+      "Beyoncé news"
     )!,
-    /event/,
+    /event/
   );
   assert.match(
     diversityIssue(second, plan, [], [], [first], "music news")!,
-    /repeated/,
+    /repeated/
   );
 });
 
 test("batch planning metadata is bounded and rejects invalid exclusion payloads", () => {
   assert.throws(() => generationOptions({ count: 5, totalCount: 4 }));
   assert.throws(() =>
-    generationOptions({ count: 5, totalCount: 10, offset: 6 }),
+    generationOptions({ count: 5, totalCount: 10, offset: 6 })
   );
   assert.throws(() => generationOptions({ count: 1, seed: "x".repeat(81) }));
   assert.throws(() =>
@@ -233,13 +240,13 @@ test("batch planning metadata is bounded and rejects invalid exclusion payloads"
         text: "Fixture",
         category: "Culture",
       })),
-    }),
+    })
   );
   assert.throws(() =>
     generationOptions({
       count: 1,
       previousTopics: [{ text: "Fixture", category: "Unknown" }],
-    }),
+    })
   );
 });
 
@@ -248,8 +255,8 @@ test("a focused topic is not forced into unrelated categories", () => {
   assert.ok(
     plan.every(
       (slot) =>
-        slot.category === null && slot.direction.includes("music releases"),
-    ),
+        slot.category === null && slot.direction.includes("music releases")
+    )
   );
   const constrained = researchPlan(
     5,
@@ -259,7 +266,7 @@ test("a focused topic is not forced into unrelated categories", () => {
     "seed",
     [],
     [],
-    "music releases",
+    "music releases"
   );
   assert.ok(constrained.every((slot) => slot.category === "Entertainment"));
 });

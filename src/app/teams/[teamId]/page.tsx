@@ -1,0 +1,804 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/session";
+import { seasonKey } from "@/lib/social/rules";
+import { teamData, teamSeriesData } from "@/lib/social/teams";
+import { teamActivity } from "@/lib/social/activity";
+import { squadCard } from "@/lib/social/squad";
+import { syncTeamHonors } from "@/lib/social/honors";
+import { Action, InviteButton } from "@/components/SocialActions";
+import { RecordShare } from "@/components/RecordShare";
+import {
+  UIIcon,
+  ProgressRing,
+  type IconName,
+  SplitBar,
+} from "@/components/ApprovedUI";
+import { Radar, DuelAvatars } from "@/components/RivalryVisuals";
+import { Nudge } from "@/components/Nudge";
+import { SeriesForm } from "@/components/SeriesForm";
+import { formatEdge } from "@/lib/edge";
+export const dynamic = "force-dynamic";
+const HONORS = [
+  ["all-present", "All Present", "7 full-participation days"],
+  [
+    "no-weak-links",
+    "No Weak Links",
+    "Everyone finishes with positive weekly Edge",
+  ],
+  ["hive-mind", "Hive Mind", "Unanimous and correct"],
+  ["perfect-attendance", "Perfect Attendance", "30 full-participation days"],
+  ["comeback", "The Comeback", "Overcome a substantial league deficit"],
+  [
+    "against-the-odds",
+    "Against the Odds",
+    "Correct when most players are wrong",
+  ],
+  ["dynasty", "The Dynasty", "Win three consecutive league seasons"],
+  [
+    "collective-genius",
+    "Collective Genius",
+    "Demonstrate strong accuracy across every category",
+  ],
+];
+export default async function HQ({
+  params,
+  searchParams,
+}: {
+  params: { teamId: string };
+  searchParams: { season?: string; view?: string; opponent?: string };
+}) {
+  const season = /^\d{4}-(0[1-9]|1[0-2])$/.test(searchParams.season ?? "")
+    ? searchParams.season!
+    : seasonKey();
+  const [u, d, series, activity] = await Promise.all([
+    getCurrentUser(),
+    teamData(params.teamId, season),
+    teamSeriesData(params.teamId, season),
+    teamActivity(params.teamId),
+  ]);
+  if (!d) notFound();
+  const member = !!u && d.members.some((m) => m.id === u.id),
+    captain = u?.id === d.team.ownerId,
+    duo = d.team.size === 2,
+    card = member ? await squadCard(u!.id, d.team.id) : null,
+    honors = await syncTeamHonors(d.team.id);
+  const blocks = u
+      ? await prisma.playerBlock.findMany({
+          where: { OR: [{ fromId: u.id }, { toId: u.id }] },
+        })
+      : [],
+    blocked = new Set(
+      blocks.map((b) => (b.fromId === u?.id ? b.toId : b.fromId))
+    );
+  const allTeams = await prisma.team.findMany({
+      where: { size: d.team.size, members: { some: { season } } },
+      select: { id: true, name: true },
+    }),
+    division = (await Promise.all(allTeams.map((t) => teamData(t.id, season))))
+      .filter((t) => t !== null)
+      .sort((a, b) => b!.edge - a!.edge),
+    standing = division.filter((t) => t!.edge > d.edge).length + 1;
+  const progress = [...(activity?.progress ?? [])].sort((a, b) =>
+      a.id === u?.id ? -1 : b.id === u?.id ? 1 : 0
+    ),
+    finished = progress.filter(
+      (p) => p.target > 0 && p.count >= p.target
+    ).length,
+    missing = progress.filter(
+      (p) => p.target > 0 && p.count < p.target && !blocked.has(p.id)
+    ),
+    icon = (
+      [
+        "brain",
+        "bolt",
+        "flame",
+        "target",
+        "eye",
+        "crown",
+        "fingerprint",
+        "swords",
+        "compass",
+        "shield",
+      ].includes(d.team.emblem)
+        ? d.team.emblem
+        : "shield"
+    ) as IconName,
+    active = series.find(
+      (s) =>
+        s.status === "ACTIVE" && !s.record.complete && s.expiresAt > new Date()
+    );
+  const lifetimeSeries =
+    searchParams.view === "rivalry"
+      ? await teamSeriesData(params.teamId, "lifetime")
+      : series;
+  const view = [
+      "reveal",
+      "honors",
+      "recap",
+      "series",
+      "rivalry",
+      "intelligence",
+    ].includes(searchParams.view ?? "")
+      ? searchParams.view!
+      : "home",
+    url = (v: string) => `/teams/${d.team.id}?view=${v}&season=${season}`;
+  const categoryStats = activity?.categories ?? [],
+    ownCalls = d.eligible.filter((p) => p.userId === u?.id && p.score !== null);
+  return (
+    <div className="approved-ux ux-screen">
+      <Link
+        href={`/leagues?mode=${duo ? "duos" : "squads"}`}
+        className="ux-sub underline"
+      >
+        Leagues
+      </Link>
+      <header className="ux-dark mt-3">
+        {duo ? (
+          <>
+            <div className="flex justify-between">
+              <p className="ux-kicker text-accent">Your duo</p>
+              <UIIcon name="users" className="h-5 w-5 text-accent" />
+            </div>
+            <div className="mx-auto my-12 flex w-[75%] max-w-sm -space-x-5">
+              {[0, 1].map((_, i) => (
+                <span
+                  key={i}
+                  className={`ux-orbital-avatar rings w-1/2 ${
+                    i === 1 ? "!bg-white" : ""
+                  }`}
+                >
+                  {d.members[i]?.id === u?.id
+                    ? "Y"
+                    : (d.members[i]?.username ?? "?")[0].toUpperCase()}
+                </span>
+              ))}
+            </div>
+            <p className="ux-sub text-center uppercase">
+              EST.{" "}
+              {d.team.createdAt.toLocaleDateString("en-US", {
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            </p>
+            <h1 className="mt-7 break-words text-center text-2xl">
+              {d.team.name}.
+            </h1>
+            <p className="ux-number mt-4 text-center text-accent">
+              {formatEdge(d.edge)}
+            </p>
+            <p className="ux-sub mt-2 text-center">Combined season Edge</p>
+            <div className="ux-feature-grid mt-4">
+              {[
+                [`#${standing}`, "Duo standings"],
+                [
+                  d.accuracy === null ? "—" : d.accuracy + "%",
+                  "Combined accuracy",
+                ],
+                [
+                  Math.max(
+                    0,
+                    Math.floor((Date.now() - +d.team.createdAt) / 86400000)
+                  ) + " days",
+                  "Playing together",
+                ],
+                [
+                  d.questions.filter((q) => q.complete).length
+                    ? Math.round(
+                        (d.questions.filter(
+                          (q) =>
+                            q.complete &&
+                            new Set(q.calls.map((p) => p.answer)).size > 1
+                        ).length /
+                          d.questions.filter((q) => q.complete).length) *
+                          100
+                      ) + "%"
+                    : "—",
+                  "Disagreement rate",
+                ],
+              ].map(([n, label]) => (
+                <div className="ux-feature dark" key={label}>
+                  <p className="text-xl font-semibold">{n}</p>
+                  <p className="ux-sub mt-2">{label}</p>
+                </div>
+              ))}
+            </div>
+            <div className="ux-feature lime mt-3 text-ink">
+              <h2 className="text-lg">Different minds. Shared success.</h2>
+              <p className="mt-2 text-xs">
+                You approach predictions differently, but both contribute to the
+                same team.
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-3">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-ink">
+                <UIIcon name={icon} className="h-7 w-7" />
+              </span>
+              <div>
+                <p className="ux-kicker text-accent">Your squad</p>
+                <h1 className="mt-2 break-words text-xl">{d.team.name}.</h1>
+                <p className="ux-sub mt-1">
+                  {d.members.length} members · {season}
+                </p>
+              </div>
+            </div>
+            <hr className="ux-divider" />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="ux-kicker text-paper/70">League standing</p>
+                <p className="ux-number mt-3 text-accent">#{standing}</p>
+              </div>
+              <div>
+                <p className="ux-kicker text-paper/70">Squad Edge</p>
+                <p className="ux-number mt-3">{formatEdge(d.edge)}</p>
+                <p className="ux-sub mt-3">This season</p>
+              </div>
+            </div>
+          </>
+        )}
+      </header>
+      <nav className="ux-tabs mt-4 overflow-x-auto" aria-label="Team sections">
+        {[
+          ["home", "HQ"],
+          ["reveal", "Calls"],
+          ["honors", "Honors"],
+          ["series", "Series"],
+          ["recap", "Recap"],
+        ].map(([v, label]) => (
+          <Link href={url(v)} className={view === v ? "selected" : ""} key={v}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {view === "home" && (
+        <>
+          <div className="mt-4 flex items-center justify-between">
+            <h2 className="text-lg">The lineup.</h2>
+            <p className="ux-sub">
+              {finished}/{d.team.size} finished
+            </p>
+          </div>
+          <div
+            className="mt-4 grid gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${d.team.size},minmax(0,1fr))`,
+            }}
+          >
+            {progress.map((p) => (
+              <ProgressRing
+                key={p.id}
+                label={p.id === u?.id ? "You" : p.username ?? "player"}
+                count={p.count}
+                target={p.target || 10}
+                href={`/players/${p.id}`}
+              />
+            ))}
+          </div>
+          {activity && activity.streak > 0 && (
+            <div className="ux-feature lime mt-4">
+              <div className="flex items-center gap-3">
+                <UIIcon name="flame" className="h-7 w-7" />
+                <div>
+                  <h2 className="text-xl">{activity.streak} days strong.</h2>
+                  <p className="mt-1 text-xs">
+                    {missing.length === 1
+                      ? "One player away from the next complete day."
+                      : `${finished} of ${d.team.size} finished today.`}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-1">
+                {Array.from(
+                  { length: Math.min(8, activity.streak + 1) },
+                  (_, i) => (
+                    <span
+                      key={i}
+                      className={`flex-1 rounded-md py-1 text-center text-xs ${
+                        i < Math.min(7, activity.streak)
+                          ? "bg-ink text-accent"
+                          : "bg-white/50"
+                      }`}
+                    >
+                      {i < Math.min(7, activity.streak) ? "✓" : "◷"}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+          {member &&
+            missing
+              .filter((p) => p.id !== u?.id)
+              .slice(0, 1)
+              .map((p) => (
+                <div className="ux-panel mt-3" key={p.id}>
+                  <div className="mb-3 flex gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eee]">
+                      <UIIcon name="clock" className="h-6 w-6 text-muted" />
+                    </span>
+                    <div>
+                      <h2 className="text-lg">Missing in action.</h2>
+                      <p className="ux-sub mt-2">
+                        {p.username ?? "Your teammate"} has yet to bless us with
+                        their wisdom today.
+                      </p>
+                    </div>
+                  </div>
+                  <Nudge
+                    target={p.id}
+                    teamId={d.team.id}
+                    name={p.username ?? "Your teammate"}
+                  />
+                </div>
+              ))}
+          <h2 className="ux-section-heading">
+            Inside the {duo ? "duo" : "squad"}.
+          </h2>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {card && (
+              <article className="ux-dark min-w-[220px] max-w-[240px] shrink-0">
+                <p className="text-lg font-bold text-accent">Wrong.</p>
+                <UIIcon name="backpack" className="my-6 h-7 w-7 text-accent" />
+                <h3 className="text-2xl">{card.name}</h3>
+                <p className="mt-5 text-4xl font-semibold text-accent">
+                  {formatEdge(
+                    d.contributions.find((m) => m.id === u?.id)?.edge ?? 0
+                  )}
+                </p>
+                <p className="mt-3 text-xs">
+                  Your shared team Edge this season.
+                </p>
+                <hr className="ux-divider" />
+                <p className="font-semibold">{card.copy}</p>
+                <p className="ux-kicker mt-4 text-accent">
+                  Inside the squad · private to you
+                </p>
+              </article>
+            )}
+            {d.contributions
+              .filter((m) => m.id === u?.id)
+              .map((m) => (
+                <article
+                  className="ux-feature lime min-w-[170px] max-w-[210px] shrink-0"
+                  key={m.id}
+                >
+                  <UIIcon name="target" />
+                  <h3 className="break-words">Your contribution.</h3>
+                  <p className="mt-6 text-3xl font-semibold">
+                    {formatEdge(m.edge)}
+                  </p>
+                  <p className="mt-4 text-xs">
+                    Edge on questions the full roster answered.
+                  </p>
+                </article>
+              ))}
+          </div>
+          {!card && (
+            <p className="ux-sub mt-2">
+              As your shared calls settle, this space finds the stories in your
+              record.
+            </p>
+          )}
+          <h2 className="ux-section-heading">Your collective strengths</h2>
+          <div className="ux-panel">
+            {categoryStats.length ? (
+              categoryStats.map((c) => (
+                <div className="mb-4 last:mb-0" key={c.category}>
+                  <div className="flex justify-between text-xs">
+                    <span>
+                      {c.category === "Tech" ? "Technology" : c.category}
+                    </span>
+                    <strong>{c.accuracy}%</strong>
+                  </div>
+                  <div className="mt-3 h-2 rounded-full bg-[#eee]">
+                    <div
+                      className="h-full rounded-full bg-accent"
+                      style={{ width: c.accuracy + "%" }}
+                    />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="ux-sub">
+                Your strengths appear as shared calls settle.
+              </p>
+            )}
+          </div>
+          <Link href={url("intelligence")} className="ux-button outline mt-3">
+            Collective intelligence profile
+          </Link>
+          {active && (
+            <Link href={url("series")} className="ux-dark mt-4 block">
+              <p className="ux-kicker text-accent">Active series</p>
+              <div className="mt-4 flex justify-between gap-2">
+                <UIIcon name="shield" className="h-5 w-5 text-accent" />
+                <p className="text-2xl font-semibold">
+                  {active.record.wins} – {active.record.losses}
+                </p>
+                <UIIcon name="shield" className="h-5 w-5 text-paper/60" />
+              </div>
+              <p className="ux-sub mt-3 text-center">Best of {active.bestOf}</p>
+              <span className="mt-3 block rounded-full bg-[#222] py-2 text-center font-bold text-accent">
+                View series
+              </span>
+            </Link>
+          )}
+          {captain && season === seasonKey() && (
+            <details className="ux-panel mt-4">
+              <summary className="cursor-pointer font-semibold">
+                Invite to your lineup · {d.members.length}/{d.team.size}
+              </summary>
+              <div className="mt-3">
+                <InviteButton kind="TEAM" target={d.team.id} />
+              </div>
+            </details>
+          )}
+        </>
+      )}
+      {view === "honors" && (
+        <section className="mt-4">
+          <div className="mb-3 flex justify-between">
+            <h2 className="text-xl">Squad honors.</h2>
+            <p className="ux-sub">
+              {honors.filter((h) => h.season === season).length}/8 earned
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {HONORS.map(([key, title, desc]) => {
+              const earned = honors.find((h) => h.key === key);
+              return (
+                <details
+                  className={`rounded-2xl p-4 text-center ${
+                    earned ? "bg-ink text-paper" : "bg-[#eee] text-[#666]"
+                  }`}
+                  key={key}
+                >
+                  <summary className="cursor-pointer list-none">
+                    <span
+                      className={`relative mx-auto block h-14 w-14 ${
+                        earned ? "text-accent" : "text-[#ccc]"
+                      }`}
+                    >
+                      <UIIcon name="shield" className="h-full w-full" />
+                      <UIIcon
+                        name={earned ? "check" : "lock"}
+                        className="absolute left-4 top-4 h-6 w-6"
+                      />
+                    </span>
+                    <h3 className="mt-3 text-base !font-bold">{title}</h3>
+                    <p className="mt-3 text-xs opacity-70">{desc}</p>
+                  </summary>
+                  <p className="mt-3 text-xs">
+                    {earned
+                      ? `${earned.description} Earned ${earned.season}.`
+                      : "Keep playing together. Permanent honors are awarded only from qualifying records."}
+                  </p>
+                </details>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {view === "reveal" && (
+        <section className="mt-4">
+          <h2 className="text-xl">Your squad has spoken.</h2>
+          <p className="ux-sub my-3">Calls unlock after your own prediction.</p>
+          {member ? (
+            d.questions
+              .filter((q) => q.calls.some((p) => p.userId === u!.id))
+              .map((q) => {
+                const calls = q.calls.filter((p) => !blocked.has(p.userId)),
+                  yes = calls.filter((p) => p.answer === "YES").length;
+                return (
+                  <div className="ux-panel mt-3" key={q.questionId}>
+                    <div className="ux-dark">
+                      <p className="ux-kicker text-accent">
+                        Squad prediction · {q.question.category}
+                      </p>
+                      <h3 className="mt-4 text-lg">{q.question.text}</h3>
+                      <div className="mt-4 flex justify-between text-4xl font-semibold">
+                        <span className="text-accent">
+                          {Math.round((yes / calls.length) * 100)}%
+                        </span>
+                        <span>
+                          {100 - Math.round((yes / calls.length) * 100)}%
+                        </span>
+                      </div>
+                      <SplitBar left={yes} right={calls.length - yes} dark />
+                      <div className="mt-2 flex justify-between text-xs">
+                        <b className="text-accent">YES · {yes} players</b>
+                        <b>NO · {calls.length - yes} players</b>
+                      </div>
+                    </div>
+                    {calls.map((p) => (
+                      <p className="mt-3 break-all text-xs" key={p.id}>
+                        @
+                        {d.members.find((m) => m.id === p.userId)?.username ??
+                          "player"}{" "}
+                        · {p.answer} · {p.confidence}%
+                        {p.score !== null
+                          ? " · " + formatEdge(p.score) + " Edge"
+                          : ""}
+                      </p>
+                    ))}
+                  </div>
+                );
+              })
+          ) : (
+            <p className="ux-panel">
+              Team membership is required for shared-call details.
+            </p>
+          )}
+        </section>
+      )}
+      {view === "intelligence" && (
+        <section className="ux-dark mt-4">
+          <p className="ux-kicker text-accent">Squad intelligence</p>
+          <h2 className="mt-5 text-2xl">
+            {d.team.size} minds. One {duo ? "team" : "squad"}.
+          </h2>
+          {categoryStats.length >= 3 ? (
+            <Radar
+              labels={categoryStats.slice(0, 5).map((c) => c.category)}
+              left={categoryStats.slice(0, 5).map((c) => c.accuracy)}
+              right={categoryStats.slice(0, 5).map((c) => {
+                const calls = ownCalls.filter(
+                  (p) => p.question.category === c.category
+                );
+                return calls.length
+                  ? Math.round(
+                      (calls.filter((p) => p.score! > 0).length /
+                        calls.length) *
+                        100
+                    )
+                  : 0;
+              })}
+              leftName="Squad"
+              rightName="You"
+            />
+          ) : (
+            <p className="mt-5 ux-sub">
+              Build a shared record across at least three categories to see the
+              comparison.
+            </p>
+          )}
+          <hr className="ux-divider" />
+          <h3 className="font-bold">Your specialists</h3>
+          {categoryStats.map((c) => {
+            const specialists = d.members
+              .map((m) => {
+                const calls = d.competitive
+                  .filter((q) => q.question.category === c.category)
+                  .flatMap((q) => q.calls)
+                  .filter((p) => p.userId === m.id);
+                return {
+                  m,
+                  n: calls.length,
+                  a: calls.length
+                    ? Math.round(
+                        (calls.filter((p) => p.score! > 0).length /
+                          calls.length) *
+                          100
+                      )
+                    : 0,
+                };
+              })
+              .filter((m) => m.n >= 10 && !blocked.has(m.m.id))
+              .sort((a, b) => b.a - a.a);
+            const best = specialists[0];
+            return best ? (
+              <div
+                className="mt-4 flex items-center justify-between"
+                key={c.category}
+              >
+                <div>
+                  <p className="font-semibold break-all">{best.m.username}</p>
+                  <p className="ux-sub mt-1">
+                    {c.category} · {best.n} calls
+                  </p>
+                </div>
+                <strong className="text-accent">{best.a}%</strong>
+              </div>
+            ) : null;
+          })}
+          {categoryStats.length >= 3 && (
+            <div className="ux-feature dark mt-4">
+              <p className="font-bold text-accent">
+                Your collective blind spot
+              </p>
+              <p className="ux-sub mt-2">
+                {categoryStats.at(-1)!.category} is currently your squad’s
+                lowest-performing category.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+      {view === "series" && (
+        <section className="mt-4">
+          <h2 className="text-2xl">Team series challenges</h2>
+          {series.map((s) => (
+            <div className="ux-dark mt-3" key={s.id}>
+              <p className="ux-kicker text-accent">
+                {s.record.complete
+                  ? "Completed"
+                  : s.expiresAt < new Date()
+                  ? "Expired"
+                  : s.status.toLowerCase()}{" "}
+                series · best of {s.bestOf}
+              </p>
+              <DuelAvatars
+                left={s.fromName ?? "Team"}
+                right={s.toName ?? "Team"}
+                team
+              />
+              <p className="my-4 text-center text-6xl font-semibold">
+                <span className="text-accent">{s.record.wins}</span> –{" "}
+                {s.record.losses}
+              </p>
+              <p className="ux-sub text-center">
+                {s.category ?? "All categories"} · {s.record.draws} draws
+              </p>
+              {captain &&
+                s.toId === d.team.id &&
+                s.status === "PENDING" &&
+                s.expiresAt > new Date() && (
+                  <div className="mt-3 flex justify-center gap-2">
+                    <Action
+                      action="team-series-accept"
+                      target={s.id}
+                      buttonClass="ux-button"
+                    >
+                      Accept series
+                    </Action>
+                    <Action action="team-series-decline" target={s.id}>
+                      Decline
+                    </Action>
+                  </div>
+                )}
+              <Link
+                className="ux-button outline mt-4"
+                href={
+                  url("rivalry") +
+                  "&opponent=" +
+                  (s.fromId === d.team.id ? s.toId : s.fromId)
+                }
+              >
+                The rivalry
+              </Link>
+            </div>
+          ))}
+          {captain &&
+            allTeams
+              .filter((t) => t.id !== d.team.id)
+              .map((t) => (
+                <details className="ux-panel mt-3" key={t.id}>
+                  <summary className="cursor-pointer">
+                    Challenge {t.name}
+                  </summary>
+                  <SeriesForm
+                    teamId={d.team.id}
+                    target={t.id}
+                    name={t.name}
+                    ownName={d.team.name}
+                  />
+                </details>
+              ))}
+        </section>
+      )}
+      {view === "rivalry" &&
+        (() => {
+          const opponent = searchParams.opponent,
+            history = lifetimeSeries.filter(
+              (s) => s.fromId === opponent || s.toId === opponent
+            ),
+            won = history.filter(
+              (s) =>
+                s.record.complete &&
+                (s.fromId === d.team.id ? s.record.wins : s.record.losses) >
+                  s.bestOf / 2
+            ).length,
+            lost = history.filter(
+              (s) =>
+                s.record.complete &&
+                (s.fromId === d.team.id ? s.record.losses : s.record.wins) >
+                  s.bestOf / 2
+            ).length;
+          return (
+            <section className="mt-4">
+              <h2 className="text-2xl">The rivalry.</h2>
+              <div className="ux-dark mt-3">
+                <p className="ux-kicker text-accent">
+                  {d.team.name} VS{" "}
+                  {allTeams.find((t) => t.id === opponent)?.name ??
+                    "your opponent"}
+                </p>
+                <div className="mt-6 flex justify-between">
+                  <div>
+                    <p className="ux-number text-accent">{won}</p>
+                    <p className="ux-sub mt-2">Series wins</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="ux-number">{lost}</p>
+                    <p className="ux-sub mt-2">Series wins</p>
+                  </div>
+                </div>
+                <SplitBar left={won} right={lost} dark />
+                <p className="mt-4 text-center font-bold">
+                  Neither squad will let this go.
+                </p>
+                <p className="ux-sub mt-3 text-center">
+                  {history.length} series across your shared history
+                </p>
+              </div>
+              <Link href={url("series")} className="ux-button dark mt-3">
+                Run it back
+              </Link>
+            </section>
+          );
+        })()}
+      {view === "recap" && (
+        <section className="ux-dark mt-4">
+          <div className="flex justify-between">
+            <p className="text-lg font-bold text-accent">Wrong.</p>
+            <p className="ux-kicker text-paper/70">Weekly squad recap</p>
+          </div>
+          <h2 className="mt-5 text-2xl">Well, that happened.</h2>
+          <p className="ux-number mt-5 text-accent">#{standing}</p>
+          <p className="mt-4">
+            {d.team.name} · {d.team.size}-player division.
+          </p>
+          <hr className="ux-divider" />
+          <div className="ux-feature-grid">
+            {[
+              [formatEdge(activity?.weeklyEdge ?? 0), "Edge earned"],
+              [
+                activity?.weeklyAccuracy === null
+                  ? "—"
+                  : (activity?.weeklyAccuracy ?? 0) + "%",
+                "Accuracy",
+              ],
+              [
+                (activity?.fullDays.filter(
+                  (day) => new Date(day) >= activity.weekStart
+                ).length ?? 0) + "/7",
+                "Full participation days",
+              ],
+              [
+                activity?.weekly.filter(
+                  (q) => new Set(q.calls.map((p) => p.answer)).size > 1
+                ).length ?? 0,
+                "Opposing calls",
+              ],
+            ].map(([n, label]) => (
+              <div className="ux-feature dark" key={label}>
+                <p className="text-xl font-semibold">{n}</p>
+                <p className="ux-sub mt-4">{label}</p>
+              </div>
+            ))}
+          </div>
+          {card && (
+            <div className="ux-feature lime mt-3 text-ink">
+              <UIIcon name="backpack" />
+              <h3 className="mt-3 text-xl">{card.name}.</h3>
+              <p className="mt-3 text-sm">{card.copy}</p>
+            </div>
+          )}
+          <h3 className="my-5 text-center text-xl">Same time next week?</h3>
+          <RecordShare
+            title="Well, that happened."
+            metric={formatEdge(activity?.weeklyEdge ?? 0)}
+            context={`${d.team.name} · shared Edge this week`}
+            username={u?.username ?? "player"}
+            punchline="Same time next week?"
+          />
+        </section>
+      )}
+    </div>
+  );
+}

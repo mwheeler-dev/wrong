@@ -1,0 +1,527 @@
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+import { userInfo } from "node:os";
+import pg from "pg";
+import { setTimeout as delay } from "node:timers/promises";
+import { PrismaClient } from "@prisma/client";
+import { SignJWT } from "jose";
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+const dbUser = userInfo().username;
+mkdirSync(".qa", { recursive: true });
+const binary =
+  "node_modules/@embedded-postgres/" +
+  process.platform +
+  "-" +
+  process.arch +
+  "/native/bin/";
+if (!existsSync(".qa/social-db/PG_VERSION")) {
+  const init = spawnSync(
+    binary + "initdb",
+    ["-D", ".qa/social-db", "--no-locale", "--encoding=UTF8", "--auth=trust"],
+    { stdio: "inherit" }
+  );
+  if (init.status !== 0)
+    throw Error("Could not initialize the isolated database.");
+}
+const env = {
+  ...process.env,
+  DATABASE_URL: `postgresql://${dbUser}@127.0.0.1:55434/wrong_test`,
+  AUTH_SECRET: "isolated-test-secret-only-not-production",
+  ADMIN_EMAIL: "qa_admin@example.test",
+  PORT: "3100",
+};
+const children = [];
+function run(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { env, stdio: "inherit" });
+    p.on("exit", (code) =>
+      code === 0 ? resolve() : reject(Error(cmd + " failed " + code))
+    );
+  });
+}
+const db = spawn(
+  binary + "postgres",
+  ["-D", ".qa/social-db", "-p", "55434", "-k", "", "-h", "127.0.0.1"],
+  { env, stdio: ["ignore", "ignore", "pipe"] }
+);
+children.push(db);
+db.stderr.on("data", (b) => {
+  if (String(b).includes("ERROR")) process.stderr.write(b);
+});
+let app, prisma, browser;
+try {
+  await delay(1200);
+  const admin = new pg.Client({
+    host: "127.0.0.1",
+    port: 55434,
+    user: dbUser,
+    database: "postgres",
+  });
+  await admin.connect();
+  if (
+    !(await admin.query("SELECT 1 FROM pg_database WHERE datname='wrong_test'"))
+      .rowCount
+  )
+    await admin.query("CREATE DATABASE wrong_test");
+  await admin.end();
+  await run("node", ["node_modules/prisma/build/index.js", "db", "push"]);
+  prisma = new PrismaClient({ datasources: { db: { url: env.DATABASE_URL } } });
+  await prisma.user.deleteMany();
+  await prisma.friendship.deleteMany();
+  await prisma.playerBlock.deleteMany();
+  await prisma.team.deleteMany();
+  await prisma.socialNotification.deleteMany();
+  await prisma.challenge.deleteMany();
+  await prisma.rivalrySeries.deleteMany();
+  await prisma.socialInvite.deleteMany();
+  await prisma.socialPreference.deleteMany();
+  const users = await Promise.all(
+    ["qa_player_one", "qa_player_two", "qa_player_three", "qa_admin"].map(
+      (username) =>
+        prisma.user.create({
+          data: {
+            username,
+            name: "PRIVATE NAME " + username,
+            email: username + "@example.test",
+            passwordHash: "unused",
+            timezone: "America/New_York",
+            playIntroStartedAt: new Date(),
+          },
+        })
+    )
+  );
+  const cookie = async (u) =>
+    "wrong_session=" +
+    (await new SignJWT({ sub: u.id, v: 0 })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(new TextEncoder().encode(env.AUTH_SECRET)));
+  const cookies = await Promise.all(users.map(cookie));
+  const q = await prisma.question.create({
+    data: {
+      text: "Will the next scheduled launch land its booster?",
+      category: "Science",
+      resolutionCriteria: "Official launch report",
+      publishDate: new Date(Date.now() - 3600000),
+      resolutionDate: new Date(Date.now() + 86400000),
+      closesToPredictionsAt: new Date(Date.now() + 3600000),
+    },
+  });
+  const prediction = await prisma.prediction.create({
+    data: {
+      userId: users[0].id,
+      questionId: q.id,
+      answer: "YES",
+      confidence: 90,
+    },
+  });
+  app = spawn(
+    "node",
+    ["node_modules/next/dist/bin/next", "start", "-p", "3100"],
+    { env, stdio: ["ignore", "pipe", "pipe"] }
+  );
+  children.push(app);
+  let appLog = "";
+  for (const stream of [app.stdout, app.stderr])
+    stream.on("data", (b) => {
+      appLog += String(b);
+    });
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch("http://127.0.0.1:3100/")).ok) break;
+    } catch {}
+    await delay(300);
+  }
+  const get = async (path, u = 0) => {
+    const r = await fetch("http://127.0.0.1:3100" + path, {
+      headers: { cookie: cookies[u] },
+    });
+    return { status: r.status, data: await r.json() };
+  };
+  const post = async (body, u = 0) => {
+    const r = await fetch("http://127.0.0.1:3100/api/social", {
+      method: "POST",
+      headers: { cookie: cookies[u], "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return { status: r.status, data: await r.json() };
+  };
+  const b = users[1].id,
+    a = users[0].id;
+  let checks = 0;
+  const ok = (test) => {
+    assert.ok(test);
+    checks++;
+  };
+  ok((await get("/api/social?questionId=" + q.id, 1)).status === 403);
+  const forged = await fetch("http://127.0.0.1:3100/api/social", {
+    method: "POST",
+    headers: {
+      cookie: cookies[0],
+      origin: "https://unrelated.test",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ action: "request", target: b }),
+  });
+  ok(forged.status === 403);
+  ok((await post({ action: "request", target: b })).status === 200);
+  ok((await post({ action: "request", target: a }, 1)).status === 400);
+  ok((await post({ action: "accept", target: a }, 1)).status === 200);
+  ok((await get("/api/social?questionId=" + q.id)).data.calls.length === 0);
+  ok(
+    (await post({ action: "challenge", target: b, questionId: q.id }))
+      .status === 200
+  );
+  ok(
+    (await post({ action: "challenge", target: b, questionId: q.id }))
+      .status === 200
+  );
+  ok((await prisma.challenge.count()) === 1);
+  const challenge = await prisma.challenge.findFirst();
+  ok(
+    (await post({ action: "challenge-accept", target: a, id: challenge.id }, 1))
+      .data.path ===
+      "/play?question=" + q.id
+  );
+  const token = await get("/api/social", 0);
+  ok(!JSON.stringify(token.data).includes("PRIVATE NAME"));
+  ok(!JSON.stringify(token.data).includes("@example.test"));
+  await prisma.prediction.create({
+    data: { userId: b, questionId: q.id, answer: "NO", confidence: 60 },
+  });
+  ok(
+    (await get("/api/social?questionId=" + q.id, 1)).data.calls[0].answer ===
+      "YES"
+  );
+  ok((await post({ action: "block", target: b })).status === 200);
+  ok((await get("/api/social?questionId=" + q.id, 1)).data.calls.length === 0);
+  ok(
+    (await post({ action: "challenge", target: a, questionId: q.id }, 1))
+      .status === 403
+  );
+  ok((await post({ action: "block", target: a }, 1)).status === 200);
+  ok((await post({ action: "unblock", target: b })).status === 200);
+  ok((await post({ action: "request", target: b })).status === 403);
+  ok((await post({ action: "unblock", target: a }, 1)).status === 200);
+  ok((await post({ action: "request", target: b })).status === 200);
+  ok((await post({ action: "accept", target: a }, 1)).status === 200);
+  const invite = await post({ action: "invite" });
+  ok(invite.status === 200);
+  const inv = await prisma.socialInvite.findFirst();
+  await post({ action: "revoke", target: inv.id });
+  ok((await post({ action: "redeem", target: inv.token }, 2)).status === 410);
+  const team = await post({
+    action: "team-create",
+    name: "Actual Receipts",
+    emblem: "◆",
+    size: 2,
+  });
+  ok(team.status === 200);
+  const teamId = team.data.path.split("/").pop();
+  const ti = await post({ action: "invite", kind: "TEAM", target: teamId });
+  ok(ti.status === 200);
+  const teamToken = ti.data.path.split("/").pop();
+  ok((await post({ action: "redeem", target: teamToken }, 1)).status === 200);
+  ok((await post({ action: "redeem", target: teamToken }, 2)).status === 400);
+  ok((await prisma.teamMember.count({ where: { teamId } })) === 2);
+  ok((await post({ action: "nudge", target: b, teamId })).status === 200);
+  ok((await post({ action: "nudge", target: b, teamId })).status === 200);
+  ok(
+    (await prisma.socialNotification.count({
+      where: { userId: b, key: { startsWith: "nudge:" } },
+    })) === 1
+  );
+  ok((await post({ action: "preferences", nudges: false }, 1)).status === 200);
+  ok((await post({ action: "nudge", target: b, teamId })).status === 400);
+  ok((await post({ action: "series", target: b, bestOf: 3 })).status === 200);
+  ok((await post({ action: "series", target: b, bestOf: 3 })).status === 400);
+  const series = await prisma.rivalrySeries.findFirst();
+  ok(
+    (await post({ action: "series-accept", target: a, id: series.id }, 1))
+      .status === 200
+  );
+  for (const path of [
+    "/",
+    "/friends",
+    "/challenges",
+    "/rivalries/" + b,
+    "/teams/" + teamId,
+    "/dashboard",
+    "/leaderboards",
+    "/leaderboards?scope=friends&view=race",
+    "/leagues?mode=duos",
+    "/notifications",
+    "/about",
+    "/faqs",
+    "/how-to-play",
+    "/support",
+  ]) {
+    const r = await fetch("http://127.0.0.1:3100" + path, {
+      headers: { cookie: cookies[0] },
+    });
+    const text = await r.text();
+    assert.equal(r.status, 200, path + " " + text.slice(0, 100));
+    ok(!text.includes("PRIVATE NAME qa_player_two"));
+  }
+  // Actual prediction API: preserve cap and uniqueness under concurrent submissions.
+  const more = await Promise.all(
+    Array.from({ length: 12 }, (_, i) =>
+      prisma.question.create({
+        data: {
+          text: `Will test event ${i} occur tomorrow?`,
+          category: "Sports",
+          resolutionCriteria: "Test fixture only",
+          publishDate: new Date(Date.now() - 60000),
+          resolutionDate: new Date(Date.now() + 86400000),
+          closesToPredictionsAt: new Date(Date.now() + 3600000),
+        },
+      })
+    )
+  );
+  await prisma.prediction.createMany({
+    data: more
+      .slice(0, 9)
+      .map((q) => ({
+        userId: users[2].id,
+        questionId: q.id,
+        answer: "YES",
+        confidence: 60,
+      })),
+  });
+  const round = await fetch("http://127.0.0.1:3100/api/play/round", {
+    method: "POST",
+    headers: { cookie: cookies[2], "Content-Type": "application/json" },
+    body: JSON.stringify({ questionIds: more.slice(9, 11).map((q) => q.id) }),
+  });
+  const { roundToken } = await round.json();
+  const predict = async (questionId) => {
+    const r = await fetch("http://127.0.0.1:3100/api/play/predict", {
+      method: "POST",
+      headers: { cookie: cookies[2], "Content-Type": "application/json" },
+      body: JSON.stringify({
+        questionId,
+        answer: "YES",
+        confidence: 90,
+        roundToken,
+        questionStartedAt: Date.now(),
+      }),
+    });
+    return { status: r.status, data: await r.json() };
+  };
+  const concurrent = await Promise.all(
+    more.slice(9, 11).map((q) => predict(q.id))
+  );
+  ok(concurrent.filter((r) => r.status === 200).length === 1);
+  ok(concurrent.filter((r) => r.status === 409).length === 1);
+  ok(
+    (await prisma.prediction.count({ where: { userId: users[2].id } })) === 10
+  );
+  const closed = await prisma.question.create({
+    data: {
+      text: "Will this closed event occur?",
+      category: "Science",
+      resolutionCriteria: "Fixture",
+      publishDate: new Date(Date.now() - 86400000),
+      resolutionDate: new Date(Date.now() - 1000),
+      status: "RESOLVED",
+      correctAnswer: "YES",
+    },
+  });
+  const closedRound = await fetch("http://127.0.0.1:3100/api/play/round", {
+    method: "POST",
+    headers: { cookie: cookies[0], "Content-Type": "application/json" },
+    body: JSON.stringify({ questionIds: [closed.id] }),
+  });
+  const closedToken = (await closedRound.json()).roundToken;
+  const closedResponse = await fetch("http://127.0.0.1:3100/api/play/predict", {
+    method: "POST",
+    headers: { cookie: cookies[0], "Content-Type": "application/json" },
+    body: JSON.stringify({
+      questionId: closed.id,
+      answer: "YES",
+      confidence: 90,
+      roundToken: closedToken,
+    }),
+  });
+  ok(closedResponse.status === 409);
+  const resolve = await fetch(
+    "http://127.0.0.1:3100/api/admin/questions/" + q.id + "/resolve",
+    {
+      method: "POST",
+      headers: { cookie: cookies[3], "Content-Type": "application/json" },
+      body: JSON.stringify({ correctAnswer: "YES" }),
+    }
+  );
+  ok(resolve.status === 200);
+  const scored = await prisma.prediction.findMany({
+    where: { questionId: q.id },
+  });
+  ok(scored.find((p) => p.userId === a).score === 90);
+  ok(scored.find((p) => p.userId === b).score === -60);
+  const resolveAgain = await fetch(
+    "http://127.0.0.1:3100/api/admin/questions/" + q.id + "/resolve",
+    {
+      method: "POST",
+      headers: { cookie: cookies[3], "Content-Type": "application/json" },
+      body: JSON.stringify({ correctAnswer: "YES" }),
+    }
+  );
+  ok(resolveAgain.status === 200);
+  ok(
+    (await prisma.socialNotification.count({
+      where: { key: { startsWith: "resolved:" + q.id + ":" } },
+    })) === 2
+  );
+  // Account deletion must clear social records and revoke the old cookie.
+  const disposable = await prisma.user.create({
+    data: {
+      username: "qa_disposable",
+      name: "Private Delete",
+      email: "delete@example.test",
+      passwordHash: "unused",
+    },
+  });
+  const disposableCookie = await cookie(disposable);
+  await prisma.socialPreference.create({
+    data: { userId: disposable.id, thinking: true },
+  });
+  await prisma.playerHonor.create({
+    data: {
+      userId: disposable.id,
+      key: "qa-only",
+      title: "Fixture",
+      description: "Isolated test only",
+    },
+  });
+  await prisma.friendship.create({
+    data: {
+      a: [disposable.id, a].sort()[0],
+      b: [disposable.id, a].sort()[1],
+      requestedBy: disposable.id,
+      status: "PENDING",
+    },
+  });
+  const deleted = await fetch("http://127.0.0.1:3100/api/account/delete", {
+    method: "POST",
+    headers: { cookie: disposableCookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm: "DELETE" }),
+  });
+  ok(deleted.status === 200);
+  ok((await prisma.user.count({ where: { id: disposable.id } })) === 0);
+  ok(
+    (await prisma.playerHonor.count({ where: { userId: disposable.id } })) === 0
+  );
+  ok(
+    (await prisma.socialPreference.count({
+      where: { userId: disposable.id },
+    })) === 0
+  );
+  const logout = await fetch("http://127.0.0.1:3100/api/auth/logout", {
+    method: "POST",
+    headers: { cookie: cookies[2] },
+    redirect: "manual",
+  });
+  ok(logout.status === 303);
+  ok((await get("/api/social", 2)).status === 401);
+  if (process.env.BROWSER_QA !== "0") {
+    await prisma.playerHonor.createMany({
+      data: Array.from({ length: 100 }, (_, i) => ({
+        userId: a,
+        key: "fixture-badge-" + i,
+        title: "Fixture badge " + i,
+        description: "Earned only as an isolated UI test fixture " + i,
+      })),
+    });
+    const { chromium } = await import("@playwright/test");
+    const { default: portable } = await import("@sparticuz/chromium");
+    browser = await chromium.launch({
+      executablePath: await portable.executablePath(),
+      headless: true,
+      args: portable.args,
+    });
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+    });
+    await context.addCookies([
+      {
+        name: "wrong_session",
+        value: cookies[0].split("=").slice(1).join("="),
+        domain: "127.0.0.1",
+        path: "/",
+      },
+    ]);
+    const page = await context.newPage();
+    let errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    for (const path of [
+      "/",
+      "/friends",
+      "/rivalries/" + b,
+      "/teams/" + teamId,
+      "/dashboard",
+      "/leaderboards",
+      "/leagues?mode=duos",
+    ]) {
+      await page.goto("http://127.0.0.1:3100" + path);
+      await page.waitForTimeout(300);
+      const dialog = page.getByRole("dialog");
+      if (await dialog.isVisible())
+        await dialog
+          .getByRole("button", { name: "Continue", exact: true })
+          .click();
+      ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      );
+      await page.screenshot({
+        path: ".qa/mobile-" + path.split("?")[0].replaceAll("/", "_") + ".png",
+        fullPage: true,
+      });
+    }
+    await page.goto("http://127.0.0.1:3100/dashboard");
+    const promotion = page.getByRole("dialog");
+    if (await promotion.isVisible())
+      await promotion
+        .getByRole("button", { name: "Continue", exact: true })
+        .click();
+    await page.getByRole("button", { name: /^\+\d+$/ }).click();
+    ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    );
+    await page.goto("http://127.0.0.1:3100/rivalries/" + b);
+    await page
+      .getByRole("button", { name: "Share record", exact: true })
+      .click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save PNG", exact: true }).click();
+    const download = await downloadPromise;
+    await download.saveAs(".qa/export-feed.png");
+    await page
+      .getByRole("button", { name: "Story · 9:16", exact: true })
+      .click();
+    const storyPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save PNG", exact: true }).click();
+    await (await storyPromise).saveAs(".qa/export-story.png");
+    ok(!errors.length);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("http://127.0.0.1:3100/");
+    await page.screenshot({ path: ".qa/desktop-home.png", fullPage: true });
+    await browser.close();
+  }
+  writeFileSync(".qa/integration.log", `PASS ${checks} integration checks\n`);
+  console.log("PASS", checks, "integration checks");
+  writeFileSync(".qa/app.log", appLog);
+} catch (e) {
+  console.error(e);
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close();
+  if (prisma) await prisma.$disconnect();
+  for (const child of children.reverse()) child.kill("SIGTERM");
+  await delay(500);
+}
