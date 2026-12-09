@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeDemo } from "@/components/HomeDemo";
 import { getCurrentUser } from "@/lib/session";
 
 export default async function LandingPage() {
@@ -36,12 +37,14 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {!user && <HomeDemo />}
+
       {/* How it works */}
       <section className="wrap mt-14 sm:mt-20">
         <p className="label">How it works</p>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Step n={1} title="Predict" body="Ten quick yes/no questions about the real world." />
-          <Step n={2} title="Commit" body="Choose 60, 70, 80, or 90 percent confidence. That's your wager." />
+          <Step n={2} title="Commit" body="Choose 60, 70, 80, or 90 percent confidence. Put your judgment to the test." />
           <Step
             n={3}
             title="Get scored"
