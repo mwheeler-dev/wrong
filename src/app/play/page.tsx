@@ -37,7 +37,7 @@ export default async function PlayIntroPage() {
           <CategoryIcon category="Science" className="mt-0.5 h-5 w-5 shrink-0 text-ink" />
           <div>
             <h2 className="text-sm font-bold">Show your thinking.</h2>
-            <p className="mt-1 text-[13px] leading-[18px] text-muted">After each answer, pick Intuition, Research, or Experience to continue. Personal notes are optional.</p>
+            <p className="mt-1 text-[13px] leading-[18px] text-muted">After each answer, pick Intuition, Research, or Experience to continue.</p>
           </div>
         </li>
       </ol>
