@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { BottomNav } from "@/components/BottomNav";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { TimezoneSync } from "@/components/TimezoneSync";
@@ -25,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en">
-      <body className="flex min-h-dvh flex-col">
+      <body className="flex min-h-dvh flex-col" style={{paddingBottom:"calc(84px + env(safe-area-inset-bottom, 0px))"}}>
         {/* Native-only side effects: status bar, splash dismiss, push,
             app lifecycle. No-ops in the browser — see src/lib/native.ts. */}
         <NativeBootstrap />
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* flex-1 lets short pages push the footer to the viewport bottom */}
         <main className="flex-1 pb-12 pt-4">{children}</main>
         <Footer />
+        <BottomNav />
         {/* Keeps the user's stored IANA timezone in sync with their browser.
             Renders nothing — pure side-effect. */}
         {user && <TimezoneSync storedTimezone={user.timezone ?? null} />}
