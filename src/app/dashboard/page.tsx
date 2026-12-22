@@ -234,6 +234,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="approved-ux ux-screen pb-12">
+      <h1 className="sr-only">Your competitive identity</h1>
       {identity && (
         <Identity
           username={identity.username}

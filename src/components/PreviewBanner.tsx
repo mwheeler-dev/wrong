@@ -1,1 +1,1 @@
-export function PreviewBanner(){if(process.env.WRONG_PREVIEW!=='true')return null;return <aside className="bg-accent px-4 py-2 text-center text-xs font-bold text-ink">Workgroups 09–11 preview · isolated accounts and data · production is unchanged</aside>}
+export function PreviewBanner(){if(process.env.WRONG_PREVIEW!=='true')return null;return <aside className="bg-accent px-4 py-2 text-center text-xs font-bold text-ink">Workgroups 09–11 preview · isolated accounts and QA fixtures · production is unchanged</aside>}

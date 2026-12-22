@@ -99,7 +99,7 @@ export default async function Boards({
   const own = rows.find((r) => r.userId === user?.id),
     ownRank = own ? rows.filter((r) => r.score > own.score).length + 1 : null,
     identity = user ? await playerSummary(user.id) : null;
-  const leadEvent=ownRank===1&&own&&rows.length>1;
+  const leadEvent=ownRank===1&&own&&rows.length>1&&movement.get(user?.id??"")!=null;
   const engineScenario=leadEvent?SCENARIOS.find(s=>s.name===((movement.get(user?.id??"")??0)>0?"Dethroner":"Defender")):null;
   const engineCopy=engineScenario?selectScenario({[engineScenario.id]:true},Math.floor(+now/86400000),false):null;
   const href = (s = scope, p = period, v = view, c = category) =>

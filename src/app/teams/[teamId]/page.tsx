@@ -1,3 +1,4 @@
+import {SquadParticipation} from "@/components/SquadParticipation";
 import {publicUsername} from "@/lib/usernames";
 import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
@@ -281,6 +282,7 @@ export default async function HQ({
               />
             ))}
           </div>
+          {finished===d.team.size&&<SquadParticipation teamId={d.team.id} day={new Date().toISOString().slice(0,10)}/>}
           {activity && activity.streak > 0 && (
             <div className="ux-feature lime mt-4">
               <div className="flex items-center gap-3">

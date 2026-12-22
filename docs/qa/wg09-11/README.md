@@ -4,7 +4,9 @@ Scope: tasks 01–19 only. Workgroups 12–16 remain a subsequent batch. The add
 
 Production baseline: `5bcccd880e3d518d3e57790e1425de9f723e5605` / Railway deployment `44bc7bbd-5427-4a06-aaa1-16f76b7e3c56`. Branch: `experience/wg09-11`. No production deployment is authorized by this batch.
 
-Preview: https://wrong-wg09-11-preview-production.up.railway.app . Dedicated app service `038d112e-6c28-447e-a74d-4342825f4aad`; separate database service `80db755f-dc75-47c3-9208-1b2b2bd6ab6c` (`wrong_preview_wg09_11`). No production credentials or user records copied. Preview banner identifies isolation. The database name is separately configured; production app service and source remain unchanged.
+Preview: https://wrong-wg09-11-preview-production.up.railway.app . Dedicated app service `038d112e-6c28-447e-a74d-4342825f4aad`; separate database service `80db755f-dc75-47c3-9208-1b2b2bd6ab6c` (`wrong_preview_wg09_11`). No production credentials or user records copied. A guarded seed script creates explicitly labeled QA accounts and sample calls only when WRONG_PREVIEW=true and the database path is exactly /wrong_preview_wg09_11. The production pre-deploy command does not run that script. Preview banner identifies isolation. The database name is separately configured; production app service and source remain unchanged.
+
+Preview sign-in for populated states: `player@preview.invalid` / `WrongPreview-09-11!`. This is a public test-only account with synthetic records. Do not enter personal information in the test account. Other test identities use the `preview_` prefix.
 
 ## Preservation review
 
@@ -21,7 +23,7 @@ Only the designed application component inside each uploaded screenshot is a ref
 | IMG_8808: interactive introduction, final practice result | `/play` first visit | `onboarding-3.png` | Pending rendered comparison |
 | IMG_8809: compact daily entrance | `/play` returning account | `daily-entrance.png` | Pending rendered comparison |
 | Earlier approved Edge Race | `/leaderboards?view=race` | `edge-race.png` | Pending rendered comparison |
-| IMG_8822: streak lifecycle | `/dashboard` | `streak.png` | Pending rendered comparison |
+| Streak lifecycle reference: dormant / heating up / on fire | `/dashboard` | `streak.png` | Pending rendered comparison |
 | Earlier approved Friends reveal | `/play/round` after own call | `reveal.png` | Pending rendered comparison |
 | Additional interaction reference IMG_8740 | Existing controls across routes | Browser workflows | Pending interaction verification |
 
