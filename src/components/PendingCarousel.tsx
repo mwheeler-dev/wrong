@@ -98,20 +98,20 @@ export function PendingCarousel({ items }: Props) {
       <div
         data-craft-carousel
         ref={scrollerRef}
-        className="pending-carousel mt-3 -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="pending-carousel mt-3 -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         style={{
           // The first card should sit flush with the surrounding wrap
-          // padding (1.25rem = 20px) — same gutter as every other section
+          // padding (1rem = 16px) — same gutter as every other section
           // on the page. The previous version added an extra 2rem on the
           // left, which left a phantom card-shaped gap at the start and
           // made the carousel look mid-scroll on first paint.
           //
           // Right-side padding is generous so the LAST card can still snap
           // to start without sticking to the viewport edge.
-          paddingLeft: "1.25rem",
+          paddingLeft: "1rem",
           paddingRight: "3rem",
-          scrollPaddingLeft: "1.25rem",
-          scrollPaddingRight: "1.25rem",
+          scrollPaddingLeft: "1rem",
+          scrollPaddingRight: "1rem",
         }}
       >
         {items.map((item, idx) => (

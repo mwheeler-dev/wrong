@@ -50,6 +50,11 @@ db.stderr.on("data", (b) => {
   if (String(b).includes("ERROR")) process.stderr.write(b);
 });
 let app, prisma, browser;
+async function capture(page, options) {
+  await page.evaluate(() => window.scrollTo(0,0));
+  await page.waitForTimeout(100);
+  return page.screenshot(options);
+}
 try {
   await delay(1200);
   const admin = new pg.Client({
@@ -471,7 +476,7 @@ try {
       console.log('Browser route',path);
       await page.goto("http://127.0.0.1:3100" + path,{waitUntil:"domcontentloaded"});
       try { await page.locator("main h1:visible,main h2:visible").first().waitFor({state:"visible",timeout:30000}); }
-      catch(e){await page.screenshot({path:'.qa/browser-failure.png',fullPage:true,animations:"disabled",timeout:60000});writeFileSync('.qa/browser-failure.html',await page.content());console.log('Failed page',page.url(),await page.locator('body').innerText());throw e;}
+      catch(e){await capture(page,{path:'.qa/browser-failure.png',fullPage:true,animations:"disabled",timeout:60000});writeFileSync('.qa/browser-failure.html',await page.content());console.log('Failed page',page.url(),await page.locator('body').innerText());throw e;}
       ok(await page.getByText("Reality lost the connection.",{exact:true}).count()===0);
       await page.waitForTimeout(300);
       const dialog = page.getByRole("dialog");
@@ -484,7 +489,7 @@ try {
           () => document.documentElement.scrollWidth <= window.innerWidth
         )
       );
-      await page.screenshot({
+      await capture(page,{
         path: ".qa/mobile-" + path.split("?")[0].replaceAll("/", "_") + ".png",
         fullPage: true, animations: "disabled", timeout: 60000,
       });
@@ -503,41 +508,45 @@ try {
     practice.setDefaultTimeout(15000);
     await practice.goto('http://127.0.0.1:3100/play');
     ok(await practice.getByRole('heading',{name:'Make your call.',exact:true}).isVisible());
-    await practice.screenshot({path:'.qa/onboarding-1.png',fullPage:true,animations:"disabled",timeout:60000});
+    await capture(practice,{path:'.qa/onboarding-1.png',fullPage:true,animations:"disabled",timeout:60000});
     await practice.getByRole('button',{name:'YES',exact:true}).click();
     await practice.getByRole('button',{name:'Back your confidence',exact:true}).click();
     await practice.getByRole('button',{name:'80% Bold',exact:true}).click();
-    await practice.screenshot({path:'.qa/onboarding-2.png',fullPage:true,animations:"disabled",timeout:60000});
+    await capture(practice,{path:'.qa/onboarding-2.png',fullPage:true,animations:"disabled",timeout:60000});
     await practice.getByRole('button',{name:'Lock in practice call',exact:true}).click();
     ok(await practice.getByText('Illustrative result. No real Edge awarded.').isVisible());
     ok(await prisma.prediction.count({where:{userId:newcomer.id}})===0);
     await practice.getByRole('button',{name:'Intuition',exact:true}).click();
-    await practice.screenshot({path:'.qa/onboarding-3.png',fullPage:true,animations:"disabled",timeout:60000});
+    await capture(practice,{path:'.qa/onboarding-3.png',fullPage:true,animations:"disabled",timeout:60000});
     await practice.getByRole('button',{name:'Make your calls',exact:true}).click();
     await practice.waitForURL('**/play/round');
     await practice.getByRole('button',{name:'YES',exact:true}).click();
     await practice.getByRole('button',{name:'80% Bold',exact:true}).click();
     await practice.getByRole('button',{name:'Lock It In',exact:true}).click();
+    await practice.getByText('Your call',{exact:true}).waitFor({state:'visible',timeout:30000});
     ok(await practice.getByText('Your call',{exact:true}).isVisible());
+    await capture(practice,{path:'.qa/reveal.png',fullPage:true,animations:'disabled',timeout:60000});
     await practice.getByRole('button',{name:'Research',exact:true}).click();
     await practice.getByRole('button',{name:'Continue',exact:true}).click();
     await practice.getByText('Reasoning saved.',{exact:true}).waitFor({state:'visible'});
     ok((await prisma.prediction.findFirst({where:{userId:newcomer.id},include:{reflection:true}})).reflection.reasoning.includes('research'));
     await practice.goto('http://127.0.0.1:3100/play');
     ok(await practice.getByRole('heading',{name:'You’re not done yet.',exact:true}).isVisible());
-    await practice.screenshot({path:'.qa/daily-entrance.png',fullPage:true,animations:"disabled",timeout:60000});
-    for(const path of ['/leaderboards','/leaderboards?view=race','/leaderboards?scope=friends','/dashboard','/notifications','/rivalries','/challenges']){
+    await capture(practice,{path:'.qa/daily-entrance.png',fullPage:true,animations:"disabled",timeout:60000});
+    for(const path of ['/leaderboards','/leaderboards?view=race','/leaderboards?scope=friends','/leaderboards?scope=category&category=Politics','/dashboard','/notifications','/rivalries','/challenges']){
       await practice.goto('http://127.0.0.1:3100'+path);
       ok(await practice.getByRole('navigation',{name:'Primary navigation'}).isVisible());
       ok(await practice.getByRole('navigation',{name:'Footer',exact:true}).count()===0);
-      ok(await practice.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-      await practice.screenshot({path:'.qa/state-'+path.replaceAll(/[/?=]/g,'_')+'.png',fullPage:true,animations:"disabled",timeout:60000});
+      const width=await practice.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].map(e=>({tag:e.tagName,cls:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})).filter(r=>r.right>innerWidth+1||r.left< -1)}));
+      if(width.width>width.viewport){console.log('Overflow',path,JSON.stringify(width));await capture(practice,{path:'.qa/overflow.png',fullPage:true,animations:'disabled',timeout:60000});}
+      ok(width.width<=width.viewport);
+      await capture(practice,{path:'.qa/state-'+path.replaceAll(/[/?=]/g,'_')+'.png',fullPage:true,animations:"disabled",timeout:60000});
     }
     await practice.goto('http://127.0.0.1:3100/leaderboards?view=race');
     const point=practice.locator('circle[role=button]').first();if(await point.count()){await point.focus();ok((await practice.locator('.race-readout').innerText()).includes('Edge'));}
     await newContext.close();
     const completeContext=await browser.newContext({viewport:{width:390,height:844}});await completeContext.addCookies([{name:'wrong_session',value:(await cookie(await prisma.user.findUnique({where:{id:users[2].id}}))).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
-    const done=await completeContext.newPage();await done.goto('http://127.0.0.1:3100/play/round');ok(await done.getByRole('heading',{name:'You’ve said your piece.',exact:true}).isVisible());await done.screenshot({path:'.qa/daily-completion.png',fullPage:true,animations:"disabled",timeout:60000});await completeContext.close();
+    const done=await completeContext.newPage();await done.goto('http://127.0.0.1:3100/play/round');ok(await done.getByRole('heading',{name:'You’ve said your piece.',exact:true}).isVisible());await capture(done,{path:'.qa/daily-completion.png',fullPage:true,animations:"disabled",timeout:60000});await completeContext.close();
     await page.goto("http://127.0.0.1:3100/dashboard");
     const promotion = page.getByRole("dialog");
     if (await promotion.isVisible())
@@ -567,7 +576,7 @@ try {
     ok(!errors.length);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("http://127.0.0.1:3100/");
-    await page.screenshot({ path: ".qa/desktop-home.png", fullPage: true });
+    await capture(page,{ path: ".qa/desktop-home.png", fullPage: true });
     await browser.close();
   }
   writeFileSync(".qa/integration.log", `PASS ${checks} integration checks\n`);
