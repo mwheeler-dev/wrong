@@ -1,4 +1,5 @@
 "use client";
+import {DailyCompletion} from "./DailyCompletion";
 
 import Link from "next/link";
 import { EdgeOutcomes } from "./EdgeOutcomes";
@@ -395,7 +396,7 @@ export function PlayClient({
   }
 
   return (
-    <div className="approved-ux ux-screen pt-3 sm:pt-4">
+    <div data-timed-play className="approved-ux ux-screen pt-3 sm:pt-4">
       {/* Progress = today's unique predictions across all sessions */}
       <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
         <span className="tabular-nums">
@@ -421,7 +422,7 @@ export function PlayClient({
         </div>
       )}
 
-      <div className="mt-3 sm:mt-4">
+      <div className="mt-3 sm:mt-4 question-transition" key={result?.prediction.id??current?.id}>
         {result ? (
           <>
             <ResultCard
@@ -484,10 +485,10 @@ export function PlayClient({
               <button
                 onClick={lockIn}
                 disabled={!answer || !confidence || submitting || !roundToken}
-                className="btn-accent mt-5 w-full text-base"
+                aria-busy={submitting} className="btn-accent submit-progress mt-5 w-full text-base"
               >
                 {submitting
-                  ? "Saving..."
+                  ? "Locking in…"
                   : !roundToken
                   ? "Preparing round..."
                   : "Lock It In"}
@@ -511,59 +512,5 @@ function DoneScreen({
   dailyCap: number;
   nextMidnightIso: string;
 }) {
-  return (
-    <div className="wrap pt-8 sm:pt-10">
-      <p className="label">Today</p>
-      <h1 className="display mt-3 text-[40px] leading-[0.95] sm:text-5xl">
-        You&rsquo;ve made your calls.
-      </h1>
-      <p className="mt-3 text-muted">
-        Now reality decides. Tomorrow brings new predictions.
-      </p>
-
-      {/* Day-complete prestige card — flame + trophy, breathing lime halo. */}
-      <div className="streak-card mt-8 border border-paper/10">
-        <div className="relative flex items-center gap-4 p-5 sm:p-6">
-          <FlameIcon className="streak-flame h-12 w-12 shrink-0 text-accent sm:h-14 sm:w-14" />
-          <div className="min-w-0 flex-1">
-            <p className="label text-accent">Today</p>
-            <p className="display streak-number-glow mt-1 text-3xl tabular-nums sm:text-4xl">
-              {todayCount}
-              <span className="ml-2 text-sm font-bold text-paper/60 sm:text-base">
-                / {dailyCap}
-              </span>
-            </p>
-            <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-paper/55">
-              predictions today
-            </p>
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-accent">
-              <CheckCircleIcon className="h-3.5 w-3.5" />
-              Day complete.
-            </p>
-          </div>
-          <TrophyIcon className="streak-trophy h-12 w-12 shrink-0 text-accent sm:h-14 sm:w-14" />
-        </div>
-      </div>
-
-      {/* Countdown card */}
-      <div className="card mt-3 bg-ink text-paper">
-        <p className="label text-paper/60">Reality resets in</p>
-        <div className="display mt-2 text-5xl sm:text-6xl">
-          <Countdown targetIso={nextMidnightIso} />
-        </div>
-        <p className="mt-3 text-sm text-paper/70">
-          New predictions every midnight, your time.
-        </p>
-      </div>
-
-      <div className="mt-8 flex flex-col gap-2 sm:flex-row">
-        <Link href="/dashboard" className="btn-accent w-full sm:w-auto">
-          See your dashboard
-        </Link>
-        <Link href="/" className="btn-ghost w-full sm:w-auto">
-          Home
-        </Link>
-      </div>
-    </div>
-  );
+  return <div className="approved-ux ux-screen"><DailyCompletion count={todayCount} target={dailyCap} nextMidnightIso={nextMidnightIso}/></div>;
 }

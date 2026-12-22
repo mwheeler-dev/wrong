@@ -1,3 +1,4 @@
+import {ExperienceEmpty} from "./ExperienceEmpty";
 import { Fragment } from "react";
 import type { ThinkingProfile } from "@/lib/thinkingProfile";
 import { REASONING_OPTIONS, type ReasoningToken } from "@/lib/reasoning";
@@ -43,15 +44,7 @@ function renderStyleList(tokens: ReasoningToken[]): React.ReactNode {
 
 export function ThinkingProfile({ profile }: { profile: ThinkingProfile }) {
   if (profile.state === "empty") {
-    return (
-      <div className="card mt-4 border-dashed bg-paper/40">
-        <p className="label">Thinking profile</p>
-        <p className="mt-2 text-sm text-muted">
-          Make a few more predictions with reasoning tags and we&rsquo;ll start
-          showing how you think.
-        </p>
-      </div>
-    );
+    return <ExperienceEmpty kind="thinking"/>;
   }
 
   const { mostUsed, bestPerforming, categoryNudge, styles } = profile;

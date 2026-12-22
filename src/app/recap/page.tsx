@@ -1,3 +1,5 @@
+import {publicUsername} from "@/lib/usernames";
+import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -54,6 +56,7 @@ export default async function Recap() {
           .reduce((s, p) => s + p.score!, 0),
       }))
       .sort((a, b) => b.edge - a.edge)[0];
+  if(!own.length)return <div className="approved-ux ux-screen"><ExperienceEmpty kind="weekly"/></div>;
   return (
     <div className="approved-ux ux-screen">
       <section className="ux-dark">
@@ -103,7 +106,7 @@ export default async function Recap() {
               title="Your week"
               metric={formatEdge(edge)}
               context={`#${rank} among your friends · ${accuracy}% accuracy · ${own.length} resolved calls`}
-              username={user.username ?? "player"}
+              username={publicUsername(user)}
               punchline={
                 edge > 0
                   ? "Reality was on your side."

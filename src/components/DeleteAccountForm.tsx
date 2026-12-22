@@ -1,4 +1,5 @@
 "use client";
+import {HoldToArm} from "./HoldToArm";
 
 import { useState } from "react";
 
@@ -66,16 +67,7 @@ export function DeleteAccountForm() {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => {
-          setError(null);
-          setOpen(true);
-        }}
-        className="inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-bad px-5 py-3 text-sm font-semibold text-bad transition hover:bg-bad hover:text-paper active:scale-[0.98]"
-      >
-        Delete account
-      </button>
+      <HoldToArm onArmed={()=>{setError(null);setOpen(true)}}/>
     );
   }
 

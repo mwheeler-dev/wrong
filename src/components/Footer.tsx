@@ -1,3 +1,5 @@
+"use client";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { CONTACT_EMAIL, COPYRIGHT_YEAR } from "@/lib/legal";
 
@@ -12,6 +14,8 @@ const items: { href: string; label: string; external?: boolean }[] = [
 ];
 
 export function Footer() {
+  const path=usePathname();
+  if (["/play","/leaderboards","/leagues","/friends","/rivalries","/challenges","/dashboard","/teams","/players","/notifications","/recap","/distinctions"].some(p=>path===p||path.startsWith(p+"/"))) return null;
   return (
     <footer className="mt-auto border-t border-line bg-paper">
       <div className="wrap-wide flex flex-col items-center gap-3 py-6 sm:flex-row sm:justify-between">

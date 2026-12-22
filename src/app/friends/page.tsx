@@ -105,7 +105,7 @@ export default async function FriendsPage({
           ) : (
             <EmptyPrompt
               kind="users"
-              title="Nobody to prove wrong. Yet."
+              title="Recruit some questionable judgment."
               body="Find your friends and see whose judgment holds up."
               href="/friends?tab=find"
               label="Find friends"

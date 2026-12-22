@@ -29,6 +29,7 @@ export function ConfidenceSelector({ value, onChange, disabled }: Props) {
             key={c}
             type="button"
             disabled={disabled}
+            aria-pressed={value===c}
             onClick={() => onChange(c)}
             className={clsx(
               "min-h-[56px] rounded-2xl border px-2 py-3 text-base font-bold transition sm:text-lg",

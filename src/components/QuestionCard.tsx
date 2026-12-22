@@ -103,6 +103,7 @@ function AnswerButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-pressed={selected}
       className={clsx(
         "min-h-[80px] rounded-3xl border-2 py-6 text-2xl font-black tracking-wide transition active:scale-[0.98] sm:py-7 sm:text-3xl",
         selected

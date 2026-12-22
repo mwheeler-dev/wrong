@@ -1,3 +1,7 @@
+import {ResolutionCeremony} from "@/components/ResolutionCeremony";
+import {publicUsername} from "@/lib/usernames";
+import {ExperienceEmpty} from "@/components/ExperienceEmpty";
+import {participationHistory} from "@/lib/streaks";
 import Link from "next/link";
 import { CompetitiveRecord } from "@/components/CompetitiveRecord";
 import { Identity } from "@/components/Identity";
@@ -247,7 +251,7 @@ export default async function DashboardPage() {
       <AroundYou userId={user.id} />
 
       <div className="mt-6">
-        <Streak stats={streakStats} />
+        <Streak stats={streakStats} history={participationHistory(predictions.map(p=>p.createdAt),timeZone)} />
       </div>
 
       <Link
@@ -301,7 +305,7 @@ export default async function DashboardPage() {
 
       <CompetitiveRecord
         userId={user.id}
-        username={user.username ?? "player"}
+        username={publicUsername(user)}
       />
       <section className="mt-10">
         <Calibration rows={calibrationRows} verdict={verdict} />
@@ -338,10 +342,9 @@ export default async function DashboardPage() {
           )}
         </div>
         <div className="mt-3 space-y-2">
+          <ResolutionCeremony username={publicUsername(user)} receipts={[...resolved].sort((a,b)=>+(b.resolvedAt??b.createdAt)-+(a.resolvedAt??a.createdAt)).slice(0,5).map(p=>({id:p.id,text:p.question.text,score:p.score!}))}/>
           {resolved.length === 0 && (
-            <p className="card text-sm text-muted">
-              No resolved predictions yet.
-            </p>
+            <ExperienceEmpty kind="resolved"/>
           )}
           {resolvedPreview.map((p) => {
             const positive = (p.score ?? 0) > 0;

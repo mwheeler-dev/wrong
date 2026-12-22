@@ -1,4 +1,5 @@
 "use client";
+import {ExperienceEmpty} from "./ExperienceEmpty";
 
 import { useEffect, useRef, useState } from "react";
 import { hapticSelection } from "@/lib/native";
@@ -75,15 +76,8 @@ export function PendingCarousel({ items }: Props) {
     return () => obs.disconnect();
   }, [items.length]);
 
-  if (items.length === 0) {
-    return (
-      <p className="card text-sm text-muted">
-        Nothing pending. Reality is fast today.
-      </p>
-    );
-  }
-
-  const overdueCount = items.filter((i) => i.overdue).length;
+  const overdueCount=items.filter(item=>item.overdue).length;
+  if (items.length === 0) return <ExperienceEmpty kind="pending"/>;
 
   return (
     <div>

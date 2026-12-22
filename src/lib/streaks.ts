@@ -81,3 +81,11 @@ export function computeStreak(
     state: streakStateFor(todayComplete, streak),
   };
 }
+
+/** Participation presentation derives from the same local-day counts as streak eligibility. */
+export function participationHistory(ats:Date[],timeZone:string,now=new Date()) {
+ const counts=new Map<string,number>();for(const at of ats){const key=dayKeyInTz(at,timeZone);counts.set(key,(counts.get(key)??0)+1);}
+ const completed=[...counts].filter(([,n])=>n>=DAILY_TARGET).map(([d])=>d).sort();
+ let best=0,run=0,last=0;for(const d of completed){const ms=Date.parse(d+'T12:00:00Z');run=ms-last===86400000?run+1:1;best=Math.max(best,run);last=ms;}
+ return {best,week:Array.from({length:7},(_,i)=>{const key=dayKeyOffsetInTz(i-6,timeZone,now);return {key,label:new Date(key+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'narrow',timeZone:'UTC'}),count:counts.get(key)??0,complete:(counts.get(key)??0)>=DAILY_TARGET};})};
+}

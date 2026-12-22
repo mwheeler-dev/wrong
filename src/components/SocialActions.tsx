@@ -1,4 +1,5 @@
 "use client";
+import {publicUsername} from "@/lib/usernames";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -314,7 +315,7 @@ export function FriendReveal({ questionId }: { questionId: string }) {
         </p>
       ) : calls.length ? (
         open ? (
-          <div className="fade-in">
+          <div className="reveal-sequence">
             <p className="mt-4 font-semibold">
               What your {team ? "team" : "friends"} think.
             </p>
@@ -325,18 +326,15 @@ export function FriendReveal({ questionId }: { questionId: string }) {
               />
               <i className="flex-1 rounded-full bg-ink" />
             </div>
-            <div className="flex justify-between text-xs">
-              <span>{yes} YES</span>
-              <span>{calls.length - yes} NO</span>
-            </div>
+            <div className="flex justify-between text-xs"><span>{yes} YES</span><span>{calls.length-yes} NO</span></div><p className="mt-3 text-sm text-muted">{yes===calls.length||yes===0?"One answer. Several witnesses.":"Different calls. Reality will decide."}</p>
             {calls.map((c) => (
               <Link
                 href={`/players/${c.user.id}`}
-                className="mt-3 flex items-center justify-between gap-3 text-xs"
+                style={{animationDelay:`${calls.indexOf(c)*65}ms`}} className="reveal-player mt-3 flex items-center justify-between gap-3 text-sm"
                 key={c.user.id}
               >
                 <span className="break-all">
-                  @{c.user.username ?? "player"}
+                  @{publicUsername(c.user)}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <b
@@ -368,7 +366,7 @@ export function FriendReveal({ questionId }: { questionId: string }) {
             <p className="mb-6 text-center text-lg text-muted sm:text-2xl">
               {calls.length} {team ? "members" : "friends"} made their calls.
             </p>
-            <button className="ux-button" onClick={() => setOpen(true)}>
+            <button className="ux-button" onClick={() => {setOpen(true);}}>
               Reveal {team ? "squad" : "their"} predictions
             </button>
           </>
