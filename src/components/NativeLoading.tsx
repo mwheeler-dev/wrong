@@ -51,7 +51,7 @@ export function NativeLoading({
             />
           ))}
         </div>
-        <p className="mt-7 text-2xl font-extrabold text-accent">Wrong.</p>
+        <div className="loading-skeleton" aria-hidden><i/><i/><i/></div><p className="mt-7 text-2xl font-extrabold text-accent">Wrong.</p>
       </div>
     </div>
   );

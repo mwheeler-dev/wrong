@@ -44,7 +44,7 @@ export function EdgeRace({
     y = (score: number) => H - pad - ((score - min) / range) * (H - pad * 2);
   const own = values.find((v) => v.s.id === ownId),
     ownScore = own?.points.at(-1)?.score ?? 0,
-    leader = Math.max(0, ...values.map((v) => v.points.at(-1)?.score ?? 0));
+    leader = values.length ? Math.max(...values.map((v) => v.points.at(-1)?.score ?? 0)) : 0;
   if(!dates.length)return <ExperienceEmpty kind="race"/>;
   return (
     <section className="ux-dark edge-race">
@@ -105,7 +105,7 @@ export function EdgeRace({
                   strokeWidth={v.s.id === ownId ? 7 : 4}
                   strokeLinejoin="round"
                 />
-                {v.points.map((p,n)=><circle key={p.date} cx={x(n)} cy={y(p.score)} r={selected?.name===v.s.username&&selected.date===p.date?9:6} fill={color} stroke="#0a0a0a" strokeWidth="2" tabIndex={0} role="button" aria-label={`${v.s.username}, ${p.date}, ${formatEdge(p.score)} Edge`} onFocus={()=>setSelected({name:v.s.username,...p})} onMouseEnter={()=>setSelected({name:v.s.username,...p})} onClick={()=>setSelected({name:v.s.username,...p})} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected({name:v.s.username,...p})}}}><title>{v.s.username} · {p.date} · {formatEdge(p.score)}</title></circle>)}
+                {v.points.map((p,n)=><circle key={p.date} cx={x(n)} cy={y(p.score)} r={selected?.name===v.s.username&&selected.date===p.date?9:6} fill={color} stroke="transparent" strokeWidth="72" style={{paintOrder:"stroke",cursor:"pointer"}} tabIndex={0} role="button" aria-label={`${v.s.username}, ${p.date}, ${formatEdge(p.score)} Edge`} onFocus={()=>setSelected({name:v.s.username,...p})} onMouseEnter={()=>setSelected({name:v.s.username,...p})} onClick={()=>setSelected({name:v.s.username,...p})} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected({name:v.s.username,...p})}}}><title>{v.s.username} · {p.date} · {formatEdge(p.score)}</title></circle>)}
               </g>
             );
           })}

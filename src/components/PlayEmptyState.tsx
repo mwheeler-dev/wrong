@@ -138,7 +138,7 @@ function streakStatusLine(state: StreakState): string {
     case "at-risk":
       return "Streak at risk.";
     case "broken":
-      return "Streak idle.";
+      return "The comeback starts today.";
   }
 }
 

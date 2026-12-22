@@ -23,7 +23,7 @@ export const emptyExperiences = {
  collective:['The hive mind is still forming.','Shared resolved calls will reveal your team’s collective strengths.','Make your calls','/play','brain'],
 } as const;
 export type EmptyExperience = keyof typeof emptyExperiences;
-export function ExperienceEmpty({kind, compact=false}: {kind:EmptyExperience;compact?:boolean}) {
+export function ExperienceEmpty({kind, compact=false,actionHref}: {kind:EmptyExperience;compact?:boolean;actionHref?:string}) {
  const [title,body,label,href,icon]=emptyExperiences[kind];
  return <section className={`experience-empty empty-${kind} ${compact?'compact':''}`} data-empty={kind}>
   <p className="ux-kicker text-accent">{kind==='boards'?'The race is open':kind==='friends'?'Recruit your first rival':'Reality keeps score'}</p><h2>{title}</h2>
@@ -31,6 +31,6 @@ export function ExperienceEmpty({kind, compact=false}: {kind:EmptyExperience;com
    {kind==='boards'||kind==='friendsBoards'?<div className="empty-podium">{[2,1,3].map(n=><div key={n}><i>?</i><b style={{height:n===1?94:n===2?64:48}}>{n}</b></div>)}</div>
    :kind==='friends'||kind==='rivalries'||kind==='minds'?<div className="empty-match"><b>YOU</b><span>VS</span><i>?</i></div>
    :<svg viewBox="0 0 320 140"><g fill="none" stroke="currentColor" opacity=".22">{[30,48,66].map(r=><circle key={r} cx="160" cy="70" r={r} strokeDasharray={kind==='race'?'8 9':undefined}/>)}<path d={kind==='race'?'M15 110 80 90 140 100 205 60 300 25':kind==='calibration'?'M80 125 240 15':kind==='archive'?'M50 90h220 M80 110V30 M160 110V30 M240 110V30':'M20 70h280'}/></g><UIIcon name={icon as IconName} x="135" y="45" width="50" height="50" className="empty-symbol"/></svg>}
-  </div><p className="empty-context">{body}</p><Link className="ux-button" href={href}>{label}</Link>
+  </div><p className="empty-context">{body}</p><Link className="ux-button" href={actionHref??href}>{label}</Link>
  </section>
 }

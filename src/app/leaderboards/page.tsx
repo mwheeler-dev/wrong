@@ -1,3 +1,4 @@
+import {SlidingTabs} from "@/components/SlidingTabs";
 import {SCENARIOS,selectScenario} from "@/lib/social/personality";
 import {publicUsername} from "@/lib/usernames";
 import {formatEdge} from "@/lib/edge";
@@ -116,7 +117,7 @@ export default async function Boards({
           <p className="board-hero-edge">{formatEdge(own?.score ?? 0)}</p>
           <div className="board-hero-standing"><strong>{ownRank?`#${ownRank}`:'—'}</strong><span>{ownRank===1?'Leading the pack.':ownRank?`of ${rows.length} players`:'Make your first call.'}</span></div>
         </div>
-        <nav
+        <SlidingTabs
           aria-label="Board scope"
           className="mt-6 grid grid-cols-3 gap-1 rounded-2xl bg-paper/10 p-1"
         >
@@ -125,13 +126,14 @@ export default async function Boards({
               className={`rounded-xl px-2 py-3 text-center text-sm font-bold ${
                 scope === s ? "bg-accent text-ink" : "text-paper"
               }`}
+              aria-current={scope===s?"page":undefined}
               key={s}
               href={href(s)}
             >
               {s[0].toUpperCase() + s.slice(1)}
             </Link>
           ))}
-        </nav>
+        </SlidingTabs>
       </header>
       {user && !user.username && <UsernameForm currentUsername={null} />}
       <nav aria-label="Board period" className="my-4 flex justify-center gap-5">
@@ -164,24 +166,24 @@ export default async function Boards({
           ))}
         </div>
       )}
-      <nav
+      <SlidingTabs
         aria-label="Board display"
         className="mb-4 flex justify-center gap-2"
       >
         <Link
           href={href(scope, period, "standings")}
-          className={view === "standings" ? "btn-primary" : "btn-ghost"}
+          aria-current={view==="standings"?"page":undefined} className={view === "standings" ? "btn-primary" : "btn-ghost"}
         >
           Standings
         </Link>
         <Link
           href={href(scope, period, "race")}
-          className={view === "race" ? "btn-primary" : "btn-ghost"}
+          aria-current={view==="race"?"page":undefined} className={view === "race" ? "btn-primary" : "btn-ghost"}
         >
           Edge Race
         </Link>
-      </nav>
-      {rows.length===0 ? <ExperienceEmpty kind={view==="race"?"race":scope==="friends"?"friendsBoards":"boards"}/> : scope === "friends" && !user ? (
+      </SlidingTabs>
+      {scope==="friends"&&friends.length===0?<ExperienceEmpty kind="friendsBoards"/>:rows.length===0 ? <ExperienceEmpty kind={view==="race"?"race":scope==="friends"?"friendsBoards":"boards"}/> : scope === "friends" && !user ? (
         <div className="card">
           <p>Bring your people onto the board.</p>
           <Link className="btn-accent mt-3" href="/signup?next=/friends">

@@ -145,7 +145,7 @@ export function EmptyPrompt({
   label: string;
 }) {
   const match = (Object.keys(emptyExperiences) as EmptyExperience[]).find(k => emptyExperiences[k][0] === title);
-  if(match) return <ExperienceEmpty kind={match}/>;
+  if(match) return <ExperienceEmpty kind={match} actionHref={href}/>;
   return <section className={`experience-empty empty-${kind}`}><div className="empty-art"><UIIcon name={kind} className="h-20 w-20 text-accent"/></div><h2>{title}</h2><p className="empty-context">{body}</p><Link className="ux-button" href={href}>{label}</Link></section>;
 }
 export function SplitBar({

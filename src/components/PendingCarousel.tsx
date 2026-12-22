@@ -96,6 +96,7 @@ export function PendingCarousel({ items }: Props) {
       </div>
 
       <div
+        data-craft-carousel
         ref={scrollerRef}
         className="pending-carousel mt-3 -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         style={{

@@ -341,7 +341,7 @@ export default async function HQ({
           <h2 className="ux-section-heading">
             Inside the {duo ? "duo" : "squad"}.
           </h2>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div data-craft-carousel className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
             {card && (
               <article className="ux-dark min-w-[220px] max-w-[240px] shrink-0">
                 <p className="text-lg font-bold text-accent">Wrong.</p>

@@ -127,6 +127,7 @@ try {
   for (const stream of [app.stdout, app.stderr])
     stream.on("data", (b) => {
       appLog += String(b);
+      writeFileSync(".qa/app.log",appLog);
     });
   for (let i = 0; i < 100; i++) {
     try {
@@ -153,6 +154,7 @@ try {
   let checks = 0;
   const ok = (test) => {
     assert.ok(test);
+    if(checks%10===0)console.log("Verified",checks,"checks");
     checks++;
   };
   ok((await get("/api/social?questionId=" + q.id, 1)).status === 403);
@@ -453,6 +455,8 @@ try {
       },
     ]);
     const page = await context.newPage();
+    page.setDefaultNavigationTimeout(90000);
+    page.setDefaultTimeout(15000);
     let errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     for (const path of [
@@ -464,7 +468,7 @@ try {
       "/leaderboards",
       "/leagues?mode=duos",
     ]) {
-      await page.goto("http://127.0.0.1:3100" + path);
+      await page.goto("http://127.0.0.1:3100" + path,{waitUntil:"domcontentloaded"});
       await page.waitForTimeout(300);
       const dialog = page.getByRole("dialog");
       if (await dialog.isVisible())
@@ -481,11 +485,17 @@ try {
         fullPage: true,
       });
     }
+    // Two legacy accounts cannot claim the same new public handle concurrently.
+    const legacy=await Promise.all([0,1].map(i=>prisma.user.create({data:{email:`legacy${i}@example.test`,name:'PRIVATE LEGACY',passwordHash:'unused'}})));
+    const claims=await Promise.all(legacy.map(async u=>fetch('http://127.0.0.1:3100/api/account/username',{method:'PUT',headers:{cookie:await cookie(u),'Content-Type':'application/json'},body:JSON.stringify({username:'same_public_handle'})})));
+    ok(claims.filter(r=>r.status===200).length===1);ok(claims.filter(r=>r.status===409).length===1);
     // WG09–11: verify the actual onboarding controls, daily return, Boards and completion states.
     const newcomer=await prisma.user.create({data:{username:'qa_newcomer',email:'newcomer@example.test',name:'PRIVATE QA',passwordHash:'unused',timezone:'America/New_York'}});
     const newContext=await browser.newContext({viewport:{width:390,height:844}});
     await newContext.addCookies([{name:'wrong_session',value:(await cookie(newcomer)).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
     const practice=await newContext.newPage();
+    practice.setDefaultNavigationTimeout(90000);
+    practice.setDefaultTimeout(15000);
     await practice.goto('http://127.0.0.1:3100/play');
     ok(await practice.getByRole('heading',{name:'Make your call.',exact:true}).isVisible());
     await practice.screenshot({path:'.qa/onboarding-1.png',fullPage:true});

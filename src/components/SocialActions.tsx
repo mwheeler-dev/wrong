@@ -24,6 +24,8 @@ export function Action({
   return (
     <div>
       <button
+        data-gesture={action==="gesture"?true:undefined}
+        aria-busy={busy}
         className={buttonClass ?? "btn-ghost min-h-11"}
         type="button"
         disabled={busy}
@@ -208,7 +210,8 @@ export function PlayerSearch() {
       </label>
       <input
         id="find-player"
-        className="input mt-3"
+        type="search"
+        className="input mt-3 craft-search"
         placeholder="Search username"
         maxLength={24}
         value={query}
