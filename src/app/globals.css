@@ -296,8 +296,12 @@ input[type=search]{transition:box-shadow .2s,background .2s;min-height:46px;}inp
 .identity-screen{background:#1d1d1d;color:#fafafa;border-radius:28px;padding:16px;margin-top:24px}.identity-screen .distinction-collection>a,.identity-screen .distinction-collection>p,.identity-screen .distinction-collection .flex>a{color:#aaa}.identity-screen .identity-destinations>a{border-color:#383838;padding-left:66px}.identity-screen .identity-destinations span{color:#aaa}.identity-destination-icon{position:absolute;left:22px;top:37px;width:27px;height:27px}.identity-screen .btn-ghost{color:inherit}.identity-screen .identity-more .card{color:#0a0a0a}.identity-screen .identity-more summary{color:#fafafa}
 
 /* Keep Squad HQ identity, score and participation in one approved ink composition. */
-.squad-hq-screen{background:#0a0a0a;color:#fafafa;border-radius:28px;padding:24px;margin-top:24px}.squad-hq-screen>header{padding:0;border-radius:0}.squad-hq-screen>.ux-sub{color:#aaa}.squad-hq-screen .ux-tabs{background:#222}.squad-hq-screen .ux-tabs a{color:#aaa}.squad-hq-screen .ux-tabs a.selected{background:#b8f000;color:#0a0a0a}.squad-hq-screen .ux-sub{color:#bdbdbd}.squad-hq-screen .squad-missing .ux-sub{color:#0a0a0a}.squad-hq-screen .ux-panel{background:#1d1d1d;border-color:#383838}.squad-hq-screen .ux-button.outline{color:#fafafa;border-color:#555}.squad-hq-screen .ux-feature.lime{color:#0a0a0a}
+.squad-hq-screen{background:#0a0a0a;color:#fafafa;border-radius:28px;padding:24px;margin-top:24px}.squad-hq-screen>header{padding:0;border-radius:0}.squad-hq-screen>.ux-sub{color:#aaa}.squad-hq-screen .ux-tabs{background:#222}.squad-hq-screen .ux-tabs a{color:#aaa}.squad-hq-screen .ux-tabs a.selected{background:#b8f000;color:#0a0a0a}.squad-hq-screen .ux-sub{color:#bdbdbd}.squad-hq-screen .squad-missing .ux-sub{color:#0a0a0a}.squad-hq-screen .ux-panel{background:#1d1d1d;border-color:#383838}.squad-hq-screen .ux-button.outline{color:#fafafa;border-color:#555;background:#0a0a0a}.squad-hq-screen .ux-feature.lime{color:#0a0a0a}
 
 .squad-hq-screen .ux-ring{width:clamp(46px,10vw,82px);height:clamp(46px,10vw,82px);padding:4px}.squad-hq-screen .ux-ring>span{background:#222;color:#aaa;border:0}.squad-hq-screen .ux-ring>span.played{color:#b8f000}.squad-hq-screen .ux-ring~p.text-muted{color:#bdbdbd}
 
 .first-rival p.ux-kicker{color:#b8f000}.friends-counts .ux-feature{padding:16px}.friends-counts .ux-dark{padding:16px}
+
+.friends-counts p.friends-count-value{font-size:28px;font-weight:600;line-height:1.2}
+
+.around-you{background:#1d1d1d;color:#fafafa;border:1px solid #383838;border-radius:28px;padding:16px}.around-moment.tone-1>strong,.around-moment.tone-1 svg{color:#b8f000}

@@ -180,9 +180,9 @@ export async function AroundYou({ userId }: { userId: string }) {
       });
   }
   return (
-    <section className="mt-6">
+    <section className="around-you mt-6">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="!text-lg">Around you.</h2>
+        <h2 className="text-2xl font-bold">Around you.</h2>
         <Link className="text-sm underline" href="/notifications">
           {inbox ? `${inbox} unread` : "Inbox"}
         </Link>
@@ -190,7 +190,7 @@ export async function AroundYou({ userId }: { userId: string }) {
       {cards.length ? (
         <div data-craft-carousel className="around-carousel">
           {cards.map((c, i) => (
-            <article className={`around-moment tone-${i % 3}`} key={c.id}>
+            <article className={`around-moment tone-${c.kind === "INCOMING CHALLENGE" ? 1 : c.kind === "SQUAD ACTIVITY" ? 2 : c.kind === "RIVALRY" ? 0 : i % 3}`} key={c.id}>
               <div className="flex justify-between items-center gap-3">
                 <p className="ux-kicker">{c.kind}</p>
                 <UIIcon

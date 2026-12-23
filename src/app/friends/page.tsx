@@ -64,7 +64,7 @@ export default async function FriendsPage({
           <UIIcon name="users" />
         </Link>
       </header>
-      <nav className={`ux-tabs mt-4 ${tab === "friends" ? "hidden" : ""}`} aria-label="Friends navigation">
+      {tab !== "friends" && <nav className="ux-tabs mt-4" aria-label="Friends navigation">
         {[
           ["friends", "Friends"],
           [
@@ -81,12 +81,12 @@ export default async function FriendsPage({
             {label}
           </Link>
         ))}
-      </nav>
+      </nav>}
       {tab === "friends" && (
         <>
           <div className="friends-counts mt-4 grid grid-cols-2 gap-2">
-            <div className="ux-dark"><UIIcon name="users" className="h-5 w-5 text-accent"/><p className="mt-3 text-3xl font-semibold">{summaries.length}</p><p className="mt-2 text-sm text-paper/80">Friends</p></div>
-            <Link href="/friends?tab=requests" className="ux-feature lime"><UIIcon name="users" className="h-5 w-5"/><p className="mt-3 text-3xl font-semibold">{incoming.length}</p><p className="mt-2 text-sm">New requests</p></Link>
+            <div className="ux-dark"><UIIcon name="users" className="h-5 w-5 text-accent"/><p className="friends-count-value mt-3">{summaries.length}</p><p className="mt-2 text-sm text-paper/80">Friends</p></div>
+            <Link href="/friends?tab=requests" className="ux-feature lime"><UIIcon name="users" className="h-5 w-5"/><p className="friends-count-value mt-3">{incoming.length}</p><p className="mt-2 text-sm">New requests</p></Link>
           </div>
           {!summaries.length && <EmptyPrompt kind="users" title="Recruit some questionable judgment." body="Find your friends and see whose judgment holds up." href="/friends?tab=find" label="Find friends"/>}
           <div className="mt-4 flex justify-between">
