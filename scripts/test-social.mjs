@@ -577,6 +577,41 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("http://127.0.0.1:3100/");
     await capture(page,{ path: ".qa/desktop-home.png", fullPage: true });
+    // Release checks for app-wide tactile controls and compact navigation.
+    const accessible=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    await accessible.addCookies([{name:'wrong_session',value:cookies[0].split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
+    const controls=await accessible.newPage();controls.setDefaultTimeout(30000);controls.setDefaultNavigationTimeout(90000);
+    controls.on('pageerror',e=>errors.push(String(e)));
+    await controls.goto('http://127.0.0.1:3100/dashboard');
+    const welcome=controls.getByRole('dialog');if(await welcome.isVisible())await welcome.getByRole('button',{name:'Continue',exact:true}).tap();
+    ok(await controls.locator('.streak-fire svg').evaluate(el=>getComputedStyle(el).animationName)==='none');
+    await controls.getByRole('button',{name:'Open menu',exact:true}).tap();
+    ok(await controls.getByRole('link',{name:'Privacy',exact:true}).isVisible());
+    await controls.getByRole('button',{name:'Close menu',exact:true}).tap();
+    await controls.goto('http://127.0.0.1:3100/dashboard/account');
+    const arm=controls.getByRole('button',{name:'Hold to open deletion options',exact:true});
+    await arm.focus();await arm.press('Enter');
+    ok(await controls.getByRole('button',{name:'Confirm opening deletion options',exact:true}).isVisible());
+    ok(await controls.getByPlaceholder('DELETE',{exact:true}).count()===0);
+    await controls.getByRole('button',{name:'Confirm opening deletion options',exact:true}).press('Enter');
+    await controls.getByPlaceholder('DELETE',{exact:true}).waitFor({state:'visible'});
+    ok(!(await controls.getByRole('button',{name:'Permanently delete my account',exact:true}).isEnabled()));
+    await controls.getByRole('button',{name:'Cancel',exact:true}).tap();
+    ok(await prisma.user.count({where:{id:a}})===1);
+    for(const width of [320,390,768,1440]){
+      await controls.setViewportSize({width,height:900});
+      await controls.goto('http://127.0.0.1:3100/leaderboards');
+      const nav=controls.getByRole('navigation',{name:'Primary navigation'});
+      assert.deepEqual(await nav.locator('a').allTextContents(),['Home','Play','Boards','Leagues','You']);ok(true);
+      ok(await controls.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      ok(await nav.isVisible());
+      await controls.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+      ok(await controls.getByText('How standings work',{exact:true}).isVisible());
+      const lastControl=await controls.getByText('How standings work',{exact:true}).boundingBox();
+      const bottomBar=await nav.boundingBox();ok(lastControl.y+lastControl.height<=bottomBar.y);
+    }
+    assert.deepEqual(errors,[],'Release controls must not raise browser exceptions');
+    await accessible.close();
     await browser.close();
   }
   writeFileSync(".qa/integration.log", `PASS ${checks} integration checks\n`);
