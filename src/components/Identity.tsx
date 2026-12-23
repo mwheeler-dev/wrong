@@ -110,7 +110,7 @@ export function Identity({
           ))}
         </div>
       </div>
-      <div className="distinction-collection">
+      <div id="distinctions" className="distinction-collection scroll-mt-24">
         <div className="flex items-center justify-between">
           <h2>Distinctions</h2>
           <Link href="/distinctions">Collection</Link>

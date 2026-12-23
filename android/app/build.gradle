@@ -13,6 +13,7 @@ def signingValue = { String key -> keystoreProperties.getProperty(key) ?: System
 gradle.taskGraph.whenReady { graph ->
     def needsReleaseSigning = graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }
     if (needsReleaseSigning) {
+        if (!System.getenv('WRONG_VERSION_CODE') || !System.getenv('WRONG_VERSION_NAME') || System.getenv('WRONG_VERSION_CODE').toInteger() <= 1) { throw new GradleException('Set a verified new WRONG_VERSION_CODE and WRONG_VERSION_NAME before release.') }
         def missing = ['WRONG_UPLOAD_STORE_PASSWORD', 'WRONG_UPLOAD_KEY_PASSWORD'].findAll { !signingValue(it) }
         if (missing) {
             throw new GradleException("Release signing is missing ${missing.join(', ')}. " +
@@ -28,8 +29,8 @@ android {
         applicationId "com.wrongapp.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode (System.getenv("WRONG_VERSION_CODE") ?: "1").toInteger()
+        versionName (System.getenv("WRONG_VERSION_NAME") ?: "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -1,0 +1,68 @@
+name: Android signed release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Verified unused Google Play version code (greater than all previous uploads)'
+        required: true
+      version_name:
+        description: 'Release version name'
+        required: true
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: android-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci
+      - name: Prepare private release inputs
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WRONG_UPLOAD_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.WRONG_GOOGLE_SERVICES_JSON }}
+          WRONG_VERSION_CODE: ${{ inputs.version_code }}
+          WRONG_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          [[ "$WRONG_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] && [ "$WRONG_VERSION_CODE" -gt 1 ]
+          [[ "$WRONG_VERSION_NAME" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          test -n "$KEYSTORE_BASE64"
+          test -n "$GOOGLE_SERVICES_JSON"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/wrong-upload-key.jks
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          node -e "const j=require('./android/app/google-services.json');if(!j.client.some(c=>c.client_info.android_client_info.package_name==='com.wrongapp.mobile'))throw Error('Wrong Firebase Android package')"
+      - run: mkdir -p android/app/src/main/assets && npx cap sync android
+      - name: Build and verify signed bundle
+        working-directory: android
+        env:
+          WRONG_VERSION_CODE: ${{ inputs.version_code }}
+          WRONG_VERSION_NAME: ${{ inputs.version_name }}
+          WRONG_UPLOAD_STORE_PASSWORD: ${{ secrets.WRONG_UPLOAD_STORE_PASSWORD }}
+          WRONG_UPLOAD_KEY_PASSWORD: ${{ secrets.WRONG_UPLOAD_KEY_PASSWORD }}
+        run: |
+          bash gradlew :app:bundleRelease :app:lintRelease --no-daemon
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wrong-signed-release-candidate
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/reports/lint-results-release.html
+          if-no-files-found: error
+      - name: Remove private build inputs
+        if: always()
+        run: rm -f android/wrong-upload-key.jks android/app/google-services.json

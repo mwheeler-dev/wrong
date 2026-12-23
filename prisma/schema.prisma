@@ -22,6 +22,8 @@ model User {
   createdAt          DateTime          @default(now())
   predictions        Prediction[]
   reflections        DailyReflection[]
+  pushDevices        PushDevice[]
+  notificationSettings NotificationSettings?
 }
 
 model Question {
@@ -192,6 +194,8 @@ model SocialNotification {
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
+  deliveries PushDelivery[]
+
 }
 
 model SocialGesture {
@@ -305,4 +309,47 @@ model SeasonAward {
   createdAt DateTime @default(now())
 
   @@unique([teamId, season])
+}
+
+
+model NotificationSettings {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  push Boolean @default(false)
+  categories String[] @default(["challenge", "squad", "results", "achievement", "social", "weekly", "streak"])
+}
+
+model PushDevice {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token String @unique
+  sessionVersion Int
+  enabled Boolean @default(true)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  deliveries PushDelivery[]
+  @@index([userId, enabled])
+}
+
+model PushDelivery {
+  id String @id @default(cuid())
+  notificationId String
+  notification SocialNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  deviceId String
+  device PushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  attempts Int @default(0)
+  availableAt DateTime @default(now())
+  lastError String?
+  sentAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([notificationId, deviceId])
+  @@index([status, availableAt])
+}
+
+model PushDispatchLease {
+ id String @id
+ owner String
+ expiresAt DateTime
 }

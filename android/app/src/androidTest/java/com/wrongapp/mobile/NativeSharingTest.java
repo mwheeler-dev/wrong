@@ -80,4 +80,26 @@ public class NativeSharingTest {
             assertEquals("\"cancelled\"",js(scenario,"window.__qaShare"));
         }
     }
+    @Test public void missingFirebaseConfigurationIsReportedWithoutRegistration() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            ready(scenario);
+            js(scenario,"window.__qaPush=null;window.Capacitor.nativePromise('WrongPushConfiguration','isConfigured',{}).then(r=>window.__qaPush=r).catch(e=>window.__qaPush={error:e.message});");
+            waitJs(scenario,"window.__qaPush!==null");
+            assertEquals("false",js(scenario,"window.__qaPush.configured"));
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+            ready(scenario);
+        }
+    }
+    @Test public void coldStartRetainsAppLinkDestination() throws Exception {
+        android.content.Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse("https://www.wrong-app.com/about?from=qa"),context,MainActivity.class);
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(intent)){
+            ready(scenario);
+            js(scenario,"window.__qaLaunch=null;window.Capacitor.nativePromise('App','getLaunchUrl',{}).then(r=>window.__qaLaunch=r.url);");
+            waitJs(scenario,"window.__qaLaunch!==null");
+            assertEquals("\"https://www.wrong-app.com/about?from=qa\"",js(scenario,"window.__qaLaunch"));
+        }
+    }
+
 }
