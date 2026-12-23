@@ -1,6 +1,6 @@
 # WG12–14 verification
 
-Final application commit: `522cdeb05a3ef01adec6f4ea947546ad57452863`. The build and all 171 integration checks were rerun successfully after the Squad HQ correction.
+Final application commit: `e809534a0ee1ceb49a6b414bbf5488fd38e939b5`. The expanded integration run passed 197 checks on its parent; final CSS/composition corrections passed targeted rendered checks at 320, 390 and 768 pixels.
 
 All images here are actual browser renders or actual PNG exports from the disposable local `wrong_test` database. The named QA players and statistics are test fixtures, never production records. The preview uses its own dedicated database and checks its name before schema operations.
 
@@ -8,7 +8,7 @@ All images here are actual browser renders or actual PNG exports from the dispos
 
 - Production Next.js build passed.
 - 58 unit tests passed, including calibration gaps, sample thresholds and personality consent.
-- 171 integration checks passed, including existing scoring, server authorization, concurrency, navigation, mobile layouts, historical-note retention, four confidence levels, all six promotion dialogs and PNG exports.
+- 197 integration checks passed, including existing scoring, server authorization, concurrency, navigation, mobile layouts, historical-note retention, four confidence levels, all six promotion dialogs and PNG exports.
 - Android compile/lint and four Android 15 emulator tests passed: https://github.com/mwheeler-dev/wrong/actions/runs/51359507554 . Tests cover real PNG saving and cancellation of save/share pickers.
 - PNG header dimensions verified: Feed 1080 × 1350; Story 1080 × 1920. Username-hidden export verified against the same SVG source used for PNG generation.
 - Preview database guard accepts the dedicated preview name and rejects a production database name.
@@ -28,6 +28,18 @@ All images here are actual browser renders or actual PNG exports from the dispos
 
 Squad HQ live verification: `/teams/wg12-preview-squad` was inspected after successful preview deployment `25536a33-704d-40db-a670-8b96f47b8539`. The identity, stats and lineup now share the approved ink composition, with clock/check participation rings. Dormant, partial and completed ring renders passed targeted checks.
 
+## Additional social-state verification
+
+| Reference / state | Evidence | Result |
+| --- | --- | --- |
+| Approved Friends counts and player cards | [390px](friends-final-390.png), [320px](friends-final-320.png), [768px](friends-final-768.png) | Black/lime summary, equal 28px numbers, Streak/Accuracy labels, participation disclosure; no overflow. |
+| Around You incoming challenge and squad activity | Same Friends captures | Event-specific black challenge / white squad composition, charcoal carousel, exact challenge destination verified. |
+| Squad HQ 4/5 completion | [Final HQ](squad-hq-final.png), [320px](squad-hq-320.png), [768px](squad-hq-768.png) | Five actual fixture rings, partial clock state, Missing in Action, readable intelligence link. |
+| Squad Honors | [Honors](squad-honors.png) | Earned/locked artwork gallery and honest empty state reviewed. |
+| Insufficient analytical evidence | [Intelligence](squad-intelligence.png) | No invented findings; thresholds and unavailable methods shown. |
+| Series and prediction reveal | [Series](squad-series.png), [Reveal](squad-reveal.png) | Rendered state and horizontal bounds verified. |
+| Requests, search, season archive | [Focused check log](focused-social.log) | Controls reachable; archive select remains within 390px viewport. |
+
 ## Release limits
 
-Production has not been deployed or approved for this bundle. PR: https://github.com/mwheeler-dev/wrong/pull/4 . Android verification uses an emulator, not a physical-device matrix; iOS Safari and installed Android lifecycle checks still require device verification. No store publication or signed release is claimed. Full visual acceptance of every social/team populated and insufficient-data state is still being completed; this evidence does not mark all 55 master tasks complete.
+Production has not been deployed or approved for this bundle. PR: https://github.com/mwheeler-dev/wrong/pull/4 . Android verification uses an emulator, not a physical-device matrix; iOS Safari and installed Android lifecycle checks still require device verification. No store publication or signed release is claimed. The expanded social/team populated and insufficient-data checks are recorded above. This evidence does not mark all 55 master tasks complete.
