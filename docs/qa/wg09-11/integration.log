@@ -5,7 +5,7 @@ The database is already in sync with the Prisma schema.
 
 Running generate... (Use --skip-generate to skip the generators)
 Running generate... - Prisma Client
-✔ Generated Prisma Client (v5.22.0) to ./node_modules/@prisma/client in 616ms
+✔ Generated Prisma Client (v5.22.0) to ./node_modules/@prisma/client in 322ms
 
 Verified 0 checks
 Verified 10 checks
@@ -16,17 +16,20 @@ Verified 50 checks
 Verified 60 checks
 Browser route /
 Browser route /friends
-Browser route /rivalries/cmxzl45e40002es4fw38m1wi9
+Browser route /rivalries/cmxzlj44j0001why0f9lhi8nn
 Verified 70 checks
-Browser route /teams/cmxzl48dc000ew5w0l11u1jt6
+Browser route /teams/cmxzlj5rq000et4o0s8r58hz8
 Browser route /dashboard
 Browser route /leaderboards
 Browser route /leagues?mode=duos
-2026-12-22 22:40:56.764 EST [637] ERROR:  duplicate key value violates unique constraint "User_username_key"
-2026-12-22 22:40:56.764 EST [637] DETAIL:  Key (username)=(same_public_handle) already exists.
-2026-12-22 22:40:56.764 EST [637] STATEMENT:  UPDATE "public"."User" SET "username" = $1, "usernameChangedAt" = $2 WHERE ("public"."User"."id" = $3 AND "public"."User"."username" IS NULL AND ("public"."User"."username" IS NULL OR "public"."User"."usernameChangedAt" IS NULL OR "public"."User"."usernameChangedAt" <= $4))
+2026-12-22 22:52:16.604 EST [837] ERROR:  duplicate key value violates unique constraint "User_username_key"
+2026-12-22 22:52:16.604 EST [837] DETAIL:  Key (username)=(same_public_handle) already exists.
+2026-12-22 22:52:16.604 EST [837] STATEMENT:  UPDATE "public"."User" SET "username" = $1, "usernameChangedAt" = $2 WHERE ("public"."User"."id" = $3 AND "public"."User"."username" IS NULL AND ("public"."User"."username" IS NULL OR "public"."User"."usernameChangedAt" IS NULL OR "public"."User"."usernameChangedAt" <= $4))
 Verified 80 checks
 Verified 90 checks
 Verified 100 checks
 Verified 110 checks
-PASS 116 integration checks
+Verified 120 checks
+Verified 130 checks
+Verified 140 checks
+PASS 142 integration checks
