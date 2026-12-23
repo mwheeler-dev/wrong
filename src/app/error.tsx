@@ -1,0 +1,3 @@
+'use client';
+import {UIIcon} from '@/components/ApprovedUI';
+export default function ErrorPage({reset}:{error:Error;reset:()=>void}){return <section className="approved-ux ux-screen"><div className="experience-empty error-experience" role="alert"><UIIcon name="bolt" className="h-16 w-16 text-accent"/><h1>Reality lost the connection.</h1><p className="empty-context">This screen couldn’t load. Your saved calls are still on record. Try again to reconnect.</p><button className="ux-button" onClick={reset}>Try again</button><a className="entrance-help" href="/support">Get support</a></div></section>;}

@@ -1,3 +1,4 @@
+import {ExperienceEmpty} from "./ExperienceEmpty";
 import {
   calibrationCopyFor,
   type CalibrationCopy,
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function Calibration({ rows, verdict }: Props) {
+  if(rows.every(r=>!r.total)) return <ExperienceEmpty kind="calibration"/>;
   return (
     <div className="card">
       <div className="flex items-baseline justify-between gap-2">

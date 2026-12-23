@@ -1,3 +1,9 @@
+import {SlidingTabs} from "@/components/SlidingTabs";
+import {SCENARIOS,selectScenario} from "@/lib/social/personality";
+import {publicUsername} from "@/lib/usernames";
+import {formatEdge} from "@/lib/edge";
+import {boardMovement, boardCommentary} from "@/lib/board-momentum";
+import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
 import { EdgeRace, Podium } from "@/components/EdgeRace";
 import { prisma } from "@/lib/prisma";
@@ -68,7 +74,7 @@ export default async function Boards({
   for (const p of calls) {
     const r = map.get(p.userId) ?? {
       userId: p.userId,
-      username: p.user.username ?? "player",
+      username: publicUsername({id:p.userId,username:p.user.username}),
       score: 0,
       accuracy: 0,
       averageConfidence: 0,
@@ -87,9 +93,15 @@ export default async function Boards({
       averageConfidence: Math.round(r.averageConfidence! / r.predictions),
     }))
     .sort((a, b) => b.score - a.score || a.username.localeCompare(b.username));
+  const movement = boardMovement(calls, now);
+  for (const row of rows) { row.rank = 1 + rows.filter(r=>r.score>row.score).length; row.movement = movement.get(row.userId); }
+  const commentary=boardCommentary(rows,user?.id,movement.get(user?.id??""));
   const own = rows.find((r) => r.userId === user?.id),
     ownRank = own ? rows.filter((r) => r.score > own.score).length + 1 : null,
     identity = user ? await playerSummary(user.id) : null;
+  const leadEvent=ownRank===1&&own&&rows.length>1&&movement.get(user?.id??"")!=null;
+  const engineScenario=leadEvent?SCENARIOS.find(s=>s.name===((movement.get(user?.id??"")??0)>0?"Dethroner":"Defender")):null;
+  const engineCopy=engineScenario?selectScenario({[engineScenario.id]:true},Math.floor(+now/86400000),false):null;
   const href = (s = scope, p = period, v = view, c = category) =>
     `/leaderboards?scope=${s}&period=${p}&view=${v}&category=${encodeURIComponent(
       c
@@ -99,24 +111,13 @@ export default async function Boards({
       <h1 className="ux-title large">
         Boards<span className="text-accent">.</span>
       </h1>
-      <header className="ux-dark mt-4 p-5 sm:p-8">
+      <header className="ux-dark board-hero mt-4">
         <p className="label text-accent">Your Edge</p>
         <div className="mt-3 flex items-end justify-between gap-3">
-          <p className="display text-6xl">{own?.score ?? 0}</p>
-          <p className="text-right text-sm text-paper/70">
-            {ownRank
-              ? `#${ownRank} of ${rows.length}`
-              : "Make a call. Build a standing."}
-            <span className="mt-1 block">
-              {identity?.rankTitle ?? "Reality keeps score."}
-            </span>
-          </p>
+          <p className="board-hero-edge">{formatEdge(own?.score ?? 0)}</p>
+          <div className="board-hero-standing"><strong>{ownRank?`#${ownRank}`:'—'}</strong><span>{ownRank===1?'Leading the pack.':ownRank?`of ${rows.length} players`:'Make your first call.'}</span></div>
         </div>
-        <p className="mt-3 text-xs text-paper/70">
-          Correct calls add confidence points. Incorrect calls subtract them.
-          Equal Edge shares a rank. Periods use UTC.
-        </p>
-        <nav
+        <SlidingTabs
           aria-label="Board scope"
           className="mt-6 grid grid-cols-3 gap-1 rounded-2xl bg-paper/10 p-1"
         >
@@ -125,13 +126,14 @@ export default async function Boards({
               className={`rounded-xl px-2 py-3 text-center text-sm font-bold ${
                 scope === s ? "bg-accent text-ink" : "text-paper"
               }`}
+              aria-current={scope===s?"page":undefined}
               key={s}
               href={href(s)}
             >
               {s[0].toUpperCase() + s.slice(1)}
             </Link>
           ))}
-        </nav>
+        </SlidingTabs>
       </header>
       {user && !user.username && <UsernameForm currentUsername={null} />}
       <nav aria-label="Board period" className="my-4 flex justify-center gap-5">
@@ -164,24 +166,24 @@ export default async function Boards({
           ))}
         </div>
       )}
-      <nav
+      <SlidingTabs
         aria-label="Board display"
         className="mb-4 flex justify-center gap-2"
       >
         <Link
           href={href(scope, period, "standings")}
-          className={view === "standings" ? "btn-primary" : "btn-ghost"}
+          aria-current={view==="standings"?"page":undefined} className={view === "standings" ? "btn-primary" : "btn-ghost"}
         >
           Standings
         </Link>
         <Link
           href={href(scope, period, "race")}
-          className={view === "race" ? "btn-primary" : "btn-ghost"}
+          aria-current={view==="race"?"page":undefined} className={view === "race" ? "btn-primary" : "btn-ghost"}
         >
           Edge Race
         </Link>
-      </nav>
-      {scope === "friends" && !user ? (
+      </SlidingTabs>
+      {scope==="friends"&&friends.length===0?<ExperienceEmpty kind="friendsBoards"/>:rows.length===0 ? <ExperienceEmpty kind={view==="race"?"race":scope==="friends"?"friendsBoards":"boards"}/> : scope === "friends" && !user ? (
         <div className="card">
           <p>Bring your people onto the board.</p>
           <Link className="btn-accent mt-3" href="/signup?next=/friends">
@@ -204,6 +206,7 @@ export default async function Boards({
                   }))}
                 ownId={user?.id}
               />
+              {commentary && <aside className="board-commentary"><h2>{commentary.title}</h2><p>{commentary.body}</p>{engineCopy&&<p className="mt-2 text-sm">{engineCopy.copy}</p>}</aside>}
               <div className="mt-4">
                 <LeaderboardTable
                   rows={rows.slice(0, 50)}
@@ -249,6 +252,7 @@ export default async function Boards({
           )}
         </>
       )}
+      <details className="board-help"><summary>How standings work</summary><p>Correct calls add confidence points. Incorrect calls subtract them. Equal Edge shares a rank. Weekly and monthly competition periods use UTC; your daily allowance uses your local timezone. Rank movement compares this scope and period with yesterday’s close. A blank movement means there is no earlier standing to compare.</p><Link href="/how-to-play">Scoring and gameplay</Link></details>
     </div>
   );
 }

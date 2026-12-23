@@ -1,3 +1,4 @@
+import {publicUsername} from "@/lib/usernames";
 import Link from "next/link";
 import { PublicHome } from "@/components/PublicHome";
 import { prisma } from "@/lib/prisma";
@@ -32,7 +33,7 @@ export default async function LandingPage() {
         <h1 className="display mt-3 text-5xl">Make today’s calls.</h1>
         <div className="streak-card mt-5 p-6">
           <p className="label text-accent">
-            @{user.username ?? "player"} · {identity?.rankTitle}
+            @{publicUsername(user)} · {identity?.rankTitle}
           </p>
           <p className="display mt-4 text-7xl">
             {progress}

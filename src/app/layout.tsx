@@ -1,3 +1,5 @@
+import {PreviewBanner} from "@/components/PreviewBanner";
+import {InteractionCraft} from "@/components/InteractionCraft";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
@@ -39,13 +41,15 @@ export default async function RootLayout({
         {/* Native-only side effects: status bar, splash dismiss, push,
             app lifecycle. No-ops in the browser — see src/lib/native.ts. */}
         <NativeBootstrap />
+        <InteractionCraft />
         {/* Touch-only pull-to-refresh. Auto-disabled on /play to protect
             active-question state — see PullToRefresh.tsx. */}
         <PullToRefresh />
+        <PreviewBanner/>
         <Nav user={user ? { id: user.id } : null} isAdmin={admin} />
         {/* flex-1 lets short pages push the footer to the viewport bottom */}
         <main className="flex-1 pb-12 pt-4">{children}</main>
-        <Footer />
+        {!user && <Footer />}
         <BottomNav />
         {/* Keeps the user's stored IANA timezone in sync with their browser.
             Renders nothing — pure side-effect. */}

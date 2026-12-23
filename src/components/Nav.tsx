@@ -38,6 +38,9 @@ export function Nav({ user, isAdmin }: Props) {
     { href: "/support", label: "Support" },
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms" },
+    { href: "/guidelines", label: "Guidelines" },
+    { href: "/delete-account", label: "Delete Account" },
+    { href: "mailto:contact@wrong-app.com", label: "Contact" },
     ...(signedIn
       ? [
           { href: "/friends", label: "Friends" },
@@ -119,7 +122,7 @@ export function Nav({ user, isAdmin }: Props) {
           open ? "scale-y-100 opacity-100" : "hidden"
         }`}
       >
-        <div className="wrap py-3">
+        <div className="wrap max-h-[calc(100dvh-140px)] overflow-y-auto py-3">
           <ul className="flex flex-col">
             {items.map((it) => (
               <li key={it.href}>

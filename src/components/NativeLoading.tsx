@@ -2,9 +2,12 @@ import { UIIcon, type IconName } from "./ApprovedUI";
 export function NativeLoading({
   kind = "play",
 }: {
-  kind?: "play" | "boards" | "friends" | "leagues" | "rivalry";
+  kind?: "play" | "boards" | "friends" | "leagues" | "rivalry" | "profile" | "results" | "notifications";
 }) {
   const configs: Record<string, { icon: IconName; label: string }> = {
+    profile: {icon:"fingerprint",label:"Building your profile."},
+    results: {icon:"target",label:"Checking receipts."},
+    notifications: {icon:"bell",label:"Reality is weighing in."},
     play: { icon: "target", label: "Preparing today’s calls." },
     boards: { icon: "chart", label: "Updating the standings." },
     friends: { icon: "users", label: "Finding your competition." },
@@ -39,7 +42,7 @@ export function NativeLoading({
           )}
         </div>
         <p className="mt-6 font-semibold">{c.label}</p>
-        <div className="mt-5 flex gap-2" aria-hidden>
+        <div className="skeleton-handoff mt-5 flex gap-2" aria-hidden>
           {[0, 1, 2].map((i) => (
             <i
               key={i}
@@ -48,7 +51,7 @@ export function NativeLoading({
             />
           ))}
         </div>
-        <p className="mt-7 text-2xl font-extrabold text-accent">Wrong.</p>
+        <div className="loading-skeleton" aria-hidden><i/><i/><i/></div><p className="mt-7 text-2xl font-extrabold text-accent">Wrong.</p>
       </div>
     </div>
   );

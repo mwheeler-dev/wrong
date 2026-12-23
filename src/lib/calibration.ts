@@ -188,7 +188,7 @@ export function calibrationVerdict(rows: CalibrationRow[]): string {
   if (withData.length === 0) return "Reality hasn’t weighed in yet.";
 
   const candidates = withData.filter((r) => r.total >= 3);
-  if (candidates.length === 0) return "Calibration loading. Keep predicting.";
+  if (candidates.length === 0) return "Early evidence. More resolved calls are needed.";
 
   // Lead with the best-performing bucket. Calibration gap is coaching;
   // accuracy is the headline. Only call out the worst row when it's

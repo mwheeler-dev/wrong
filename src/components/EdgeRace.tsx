@@ -1,3 +1,7 @@
+"use client";
+import {useState} from "react";
+import Link from "next/link";
+import {ExperienceEmpty} from "./ExperienceEmpty";
 import { formatEdge } from "@/lib/edge";
 export function EdgeRace({
   series,
@@ -12,6 +16,7 @@ export function EdgeRace({
   ownId?: string;
   period: string;
 }) {
+  const [selected,setSelected]=useState<{name:string;date:string;score:number}|null>(null);
   const dates = [
     ...new Set(series.flatMap((s) => s.points.map((p) => p.date))),
   ].sort();
@@ -39,9 +44,10 @@ export function EdgeRace({
     y = (score: number) => H - pad - ((score - min) / range) * (H - pad * 2);
   const own = values.find((v) => v.s.id === ownId),
     ownScore = own?.points.at(-1)?.score ?? 0,
-    leader = Math.max(0, ...values.map((v) => v.points.at(-1)?.score ?? 0));
+    leader = values.length ? Math.max(...values.map((v) => v.points.at(-1)?.score ?? 0)) : 0;
+  if(!dates.length)return <ExperienceEmpty kind="race"/>;
   return (
-    <section className="ux-dark">
+    <section className="ux-dark edge-race">
       <p className="ux-kicker text-accent">The Edge Race · {period}</p>
       <h2 className="mt-5 text-2xl">
         {own && leader > ownScore ? "Closing the gap." : "Reality keeps score."}
@@ -78,7 +84,7 @@ export function EdgeRace({
           ))}
           {values.map((v, i) => {
             const color =
-              v.s.id === ownId ? "#b8f000" : i === 0 ? "white" : "#777";
+              v.s.id === ownId ? "#b8f000" : ["#fff","#999","#61cbe8","#e7c574"][i%4];
             return (
               <g key={v.s.id}>
                 {v.s.id === ownId && (
@@ -99,12 +105,7 @@ export function EdgeRace({
                   strokeWidth={v.s.id === ownId ? 7 : 4}
                   strokeLinejoin="round"
                 />
-                <circle
-                  cx={x(v.points.length - 1)}
-                  cy={y(v.points.at(-1)!.score)}
-                  r="7"
-                  fill={color}
-                />
+                {v.points.map((p,n)=><circle key={p.date} cx={x(n)} cy={y(p.score)} r={selected?.name===v.s.username&&selected.date===p.date?9:6} fill={color} stroke="transparent" strokeWidth="72" style={{paintOrder:"stroke",cursor:"pointer"}} tabIndex={0} role="button" aria-label={`${v.s.username}, ${p.date}, ${formatEdge(p.score)} Edge`} onFocus={()=>setSelected({name:v.s.username,...p})} onMouseEnter={()=>setSelected({name:v.s.username,...p})} onClick={()=>setSelected({name:v.s.username,...p})} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected({name:v.s.username,...p})}}}><title>{`${v.s.username} · ${p.date} · ${formatEdge(p.score)}`}</title></circle>)}
               </g>
             );
           })}
@@ -131,10 +132,11 @@ export function EdgeRace({
       ) : (
         <p className="my-8 ux-sub">The race begins when your calls settle.</p>
       )}
+      <p className="race-readout" aria-live="polite">{selected?`${selected.name} · ${selected.date} · ${formatEdge(selected.score)} Edge`:"Tap a point to inspect the record."}</p>
       <div className="mt-4 space-y-4">
         {values.map((v, i) => (
           <div key={v.s.id} className="flex items-center justify-between gap-3">
-            <span className="break-all text-xs">
+            <Link href={`/players/${v.s.id}`} className="break-all text-sm underline-offset-4 hover:underline">
               <i
                 className="mr-2 inline-block h-2 w-2 rounded-full"
                 style={{
@@ -143,7 +145,7 @@ export function EdgeRace({
                 }}
               />
               {v.s.id === ownId ? "You" : v.s.username}
-            </span>
+            </Link>
             <strong className={v.s.id === ownId ? "text-accent" : ""}>
               {formatEdge(v.points.at(-1)?.score ?? 0)}
             </strong>
@@ -160,11 +162,12 @@ export function Podium({
   rows: { id: string; name: string; edge: number; rank: number }[];
   ownId?: string;
 }) {
+  if(!rows.length)return <ExperienceEmpty kind="boards"/>;
   return (
-    <section className="ux-dark">
+    <section className="ux-dark podium-display">
       <p className="ux-kicker text-accent">The inner competition</p>
       <h2 className="mt-4 text-2xl">Who’s got the Edge?</h2>
-      <div className="mt-6 grid grid-cols-3 items-end gap-3">
+      <div className="podium-lineup">
         {[1, 0, 2].map((index) => {
           const row = rows[index];
           if (!row) return <div key={index} />;
@@ -172,7 +175,7 @@ export function Podium({
             <a
               href={`/players/${row.id}`}
               key={row.id}
-              className="min-w-0 text-center"
+              className={`podium-player podium-place-${index} min-w-0 text-center`}
             >
               <div
                 className={`mx-auto flex aspect-square w-[72%] max-w-[110px] items-center justify-center rounded-full text-4xl font-extrabold sm:text-5xl ${

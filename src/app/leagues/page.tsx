@@ -1,3 +1,5 @@
+import {publicUsername} from "@/lib/usernames";
+import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
 import { finalizeTeamSeasons } from "@/lib/social/seasons";
 import { prisma } from "@/lib/prisma";
@@ -107,7 +109,7 @@ export default async function Leagues({
   for (const c of soloCalls) {
     const r = soloMap.get(c.userId) ?? {
       id: c.userId,
-      name: c.user.username ?? "player",
+      name: publicUsername({id:c.userId,username:c.user.username}),
       edge: 0,
     };
     r.edge += c.score!;
@@ -191,7 +193,7 @@ export default async function Leagues({
             <div>
               <h2 className="break-all text-xl">
                 {mode === "solo"
-                  ? "@" + (user.username ?? "player")
+                  ? "@" + (publicUsername(user))
                   : ownTeam!.team.name}
               </h2>
               <p className="ux-sub mt-2">
@@ -297,7 +299,7 @@ export default async function Leagues({
               .map((p) => (
                 <ProgressRing
                   key={p.id}
-                  label={p.id === user?.id ? "You" : p.username ?? "player"}
+                  label={p.id === user?.id ? "You" : publicUsername({id:p.id,username:p.username})}
                   count={p.count}
                   target={p.target || 10}
                   href={`/players/${p.id}`}
@@ -389,9 +391,7 @@ export default async function Leagues({
             )
           )}
           {!solo.length && (
-            <p className="ux-panel">
-              The season is open. Your first settled call starts your standing.
-            </p>
+            <ExperienceEmpty kind={season<seasonKey()?"archive":"boards"}/>
           )}
         </>
       ) : (
@@ -426,7 +426,7 @@ export default async function Leagues({
           {!data.length && (
             <EmptyPrompt
               kind="shield"
-              title="Going solo?"
+              title={season<seasonKey()?"History hasn’t been written yet.":mode==="duos"?"Two heads are allegedly better.":"Going solo?"}
               body="Build a squad or join forces with a friend."
               href={user ? href(mode, "create") : "/signup?next=/leagues"}
               label="Create a team"
@@ -468,9 +468,7 @@ export default async function Leagues({
         {(mode === "solo"
           ? !stats.some((s) => s.accuracy !== null)
           : !activity?.categories.length) && (
-          <p className="ux-sub">
-            Your strengths appear as the outcomes settle.
-          </p>
+          <ExperienceEmpty kind="collective" compact/>
         )}
       </div>
       {mode === "solo" && (

@@ -1,3 +1,4 @@
+import {DailyCompletion} from "./DailyCompletion";
 import Link from "next/link";
 import { Countdown } from "./Countdown";
 import { DAILY_CAP } from "@/lib/daily";
@@ -29,6 +30,7 @@ export function PlayEmptyState({
   nextMidnightIso,
 }: Props) {
   const isCap = variant === "cap-reached";
+  if(isCap)return <div className="approved-ux ux-screen"><DailyCompletion count={todayCount} target={DAILY_CAP} nextMidnightIso={nextMidnightIso}/></div>;
 
   const headline = isCap ? "You’ve made your calls." : "You’re ahead of reality.";
   const sub = isCap
@@ -136,7 +138,7 @@ function streakStatusLine(state: StreakState): string {
     case "at-risk":
       return "Streak at risk.";
     case "broken":
-      return "Streak idle.";
+      return "The comeback starts today.";
   }
 }
 

@@ -150,7 +150,7 @@ export function Timer({ seconds, questionId, onExpire }: Props) {
   const isLow = remaining <= 5;
 
   return (
-    <div className="flex items-center gap-3">
+    <div className={`prediction-timer flex items-center gap-3 ${isLow?"timer-urgent":""}`}>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink/10">
         <div
           className={`h-full transition-[width] duration-100 ease-linear ${isLow ? "bg-bad" : "bg-ink"}`}

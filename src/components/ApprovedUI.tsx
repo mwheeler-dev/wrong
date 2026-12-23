@@ -1,3 +1,4 @@
+import { ExperienceEmpty, emptyExperiences, type EmptyExperience } from "./ExperienceEmpty";
 import Link from "next/link";
 export type IconName =
   | "users"
@@ -143,18 +144,9 @@ export function EmptyPrompt({
   href: string;
   label: string;
 }) {
-  return (
-    <section className="ux-empty">
-      <span className="ux-empty-icon">
-        <UIIcon name={kind} />
-      </span>
-      <h2>{title}</h2>
-      <p>{body}</p>
-      <Link className="ux-button dark" href={href}>
-        {label}
-      </Link>
-    </section>
-  );
+  const match = (Object.keys(emptyExperiences) as EmptyExperience[]).find(k => emptyExperiences[k][0] === title);
+  if(match) return <ExperienceEmpty kind={match} actionHref={href}/>;
+  return <section className={`experience-empty empty-${kind}`}><div className="empty-art"><UIIcon name={kind} className="h-20 w-20 text-accent"/></div><h2>{title}</h2><p className="empty-context">{body}</p><Link className="ux-button" href={href}>{label}</Link></section>;
 }
 export function SplitBar({
   left,

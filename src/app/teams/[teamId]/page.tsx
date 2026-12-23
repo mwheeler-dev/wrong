@@ -1,3 +1,6 @@
+import {SquadParticipation} from "@/components/SquadParticipation";
+import {publicUsername} from "@/lib/usernames";
+import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -272,13 +275,14 @@ export default async function HQ({
             {progress.map((p) => (
               <ProgressRing
                 key={p.id}
-                label={p.id === u?.id ? "You" : p.username ?? "player"}
+                label={p.id === u?.id ? "You" : publicUsername({id:p.id,username:p.username})}
                 count={p.count}
                 target={p.target || 10}
                 href={`/players/${p.id}`}
               />
             ))}
           </div>
+          {finished===d.team.size&&<SquadParticipation teamId={d.team.id} day={new Date().toISOString().slice(0,10)}/>}
           {activity && activity.streak > 0 && (
             <div className="ux-feature lime mt-4">
               <div className="flex items-center gap-3">
@@ -339,7 +343,7 @@ export default async function HQ({
           <h2 className="ux-section-heading">
             Inside the {duo ? "duo" : "squad"}.
           </h2>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div data-craft-carousel className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
             {card && (
               <article className="ux-dark min-w-[220px] max-w-[240px] shrink-0">
                 <p className="text-lg font-bold text-accent">Wrong.</p>
@@ -404,9 +408,7 @@ export default async function HQ({
                 </div>
               ))
             ) : (
-              <p className="ux-sub">
-                Your strengths appear as shared calls settle.
-              </p>
+              <ExperienceEmpty kind="collective" compact/>
             )}
           </div>
           <Link href={url("intelligence")} className="ux-button outline mt-3">
@@ -448,6 +450,7 @@ export default async function HQ({
               {honors.filter((h) => h.season === season).length}/8 earned
             </p>
           </div>
+          {!honors.length&&<ExperienceEmpty kind="honors" compact/>}
           <div className="grid grid-cols-2 gap-2">
             {HONORS.map(([key, title, desc]) => {
               const earned = honors.find((h) => h.key === key);
@@ -794,7 +797,7 @@ export default async function HQ({
             title="Well, that happened."
             metric={formatEdge(activity?.weeklyEdge ?? 0)}
             context={`${d.team.name} · shared Edge this week`}
-            username={u?.username ?? "player"}
+            username={u?publicUsername(u):"anonymous"}
             punchline="Same time next week?"
           />
         </section>

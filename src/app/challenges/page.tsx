@@ -137,7 +137,7 @@ export default async function Challenges({
         {!filtered.length && (
           <EmptyPrompt
             kind="swords"
-            title="No beef on record."
+            title="Apparently, nobody wants the smoke."
             body="Challenge someone and give the numbers something to talk about."
             href="/play"
             label="Challenge a friend"

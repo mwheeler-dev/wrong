@@ -1,3 +1,5 @@
+import {publicUsername} from "@/lib/usernames";
+import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
@@ -191,7 +193,7 @@ export default async function Rivalry({
           </Link>
           <details className="mt-5">
             <summary className="cursor-pointer text-sm">The matchup</summary>
-            <div className="ux-panel mt-3">
+            {disagreementPct===null?<ExperienceEmpty kind="minds"/>:<div className="ux-panel mt-3">
               <h2 className="text-lg">Different minds.</h2>
               <div className="mt-4 flex items-center gap-4">
                 <div
@@ -220,7 +222,7 @@ export default async function Rivalry({
                   </p>
                 </div>
               </div>
-            </div>
+            </div>}
             <h2 className="ux-section-heading">Where you have the Edge</h2>
             {categories.map((c) => (
               <div className="ux-panel mt-3" key={c.category}>
@@ -586,7 +588,7 @@ export default async function Rivalry({
         </section>
       )}
       {tab === "result" && result && (
-        <section className="ux-dark mt-4">
+        <section className="ux-dark mt-4 matchup-ceremony">
           <p className="ux-kicker text-accent">Rivalry update</p>
           <div className="mx-auto my-12 flex h-36 w-36 items-center justify-center rounded-full bg-accent text-ink shadow-[0_0_0_20px_#b8f00012,0_0_0_45px_#b8f00008]">
             <UIIcon
@@ -596,9 +598,7 @@ export default async function Rivalry({
           </div>
           <h2 className="mt-12 text-center text-2xl">Reality has spoken.</h2>
           <p className="mt-3 text-center text-4xl font-semibold text-accent">
-            {result.left.score! > 0
-              ? "You were right."
-              : "They got you this time."}
+            {result.left.score! === result.right.score! ? "Honors even.":result.left.score! > result.right.score! ? "You got them this time.":"They got you this time."}
           </p>
           <div className="mt-4 rounded-2xl bg-[#222] p-3">
             <p className="font-bold">{result.question.text}</p>
@@ -658,7 +658,7 @@ export default async function Rivalry({
           title="Receipts"
           metric={`${wins}–${losses}`}
           context={`${resolved.length} settled matchups · ${draws} draws`}
-          username={u.username ?? "player"}
+          username={publicUsername(u)}
           punchline="The numbers are starting to get personal."
           wins={wins}
           losses={losses}

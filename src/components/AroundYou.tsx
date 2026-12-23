@@ -39,7 +39,7 @@ export async function AroundYou({ userId }: { userId: string }) {
           {inbox ? `${inbox} unread` : "Inbox"}
         </Link>
       </div>
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
+      <div data-craft-carousel className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2">
         {previousWeek > 0 && (
           <Link
             href="/recap"

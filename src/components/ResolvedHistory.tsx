@@ -1,4 +1,5 @@
 "use client";
+import {ExperienceEmpty} from "./ExperienceEmpty";
 
 import { useEffect, useMemo, useState } from "react";
 import { CONFIDENCE_LEVELS, CATEGORIES } from "@/lib/scoring";
@@ -287,9 +288,7 @@ export function ResolvedHistory({ items }: { items: ResolvedRow[] }) {
 
       <div className="mt-3 space-y-2">
         {filtered.length === 0 ? (
-          <p className="card text-sm text-muted">
-            Nothing matches those filters.
-          </p>
+          items.length===0?<ExperienceEmpty kind="resolved"/>:<div className="ux-dark p-6"><h2 className="text-xl">The receipts aren’t in this pile.</h2><p className="mt-3 text-paper/70">Try a different search or clear your filters.</p><button className="ux-button mt-4" onClick={()=>{setQuery('');setFilters(emptyFilters())}}>Clear filters</button></div>
         ) : (
           pageSlice.map((p) => <ResolvedRowCard key={p.id} p={p} />)
         )}

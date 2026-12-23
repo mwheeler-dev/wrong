@@ -50,6 +50,11 @@ db.stderr.on("data", (b) => {
   if (String(b).includes("ERROR")) process.stderr.write(b);
 });
 let app, prisma, browser;
+async function capture(page, options) {
+  await page.evaluate(() => window.scrollTo(0,0));
+  await page.waitForTimeout(100);
+  return page.screenshot(options);
+}
 try {
   await delay(1200);
   const admin = new pg.Client({
@@ -93,7 +98,7 @@ try {
   );
   const cookie = async (u) =>
     "wrong_session=" +
-    (await new SignJWT({ sub: u.id, v: 0 })
+    (await new SignJWT({ sub: u.id, v: u.sessionVersion??0 })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
       .setExpirationTime("1h")
@@ -127,6 +132,7 @@ try {
   for (const stream of [app.stdout, app.stderr])
     stream.on("data", (b) => {
       appLog += String(b);
+      writeFileSync(".qa/app.log",appLog);
     });
   for (let i = 0; i < 100; i++) {
     try {
@@ -153,6 +159,7 @@ try {
   let checks = 0;
   const ok = (test) => {
     assert.ok(test);
+    if(checks%10===0)console.log("Verified",checks,"checks");
     checks++;
   };
   ok((await get("/api/social?questionId=" + q.id, 1)).status === 403);
@@ -453,8 +460,10 @@ try {
       },
     ]);
     const page = await context.newPage();
+    page.setDefaultNavigationTimeout(90000);
+    page.setDefaultTimeout(60000);
     let errors = [];
-    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("pageerror", (e) => {errors.push(String(e));console.error("Browser exception",page.url(),String(e));});
     for (const path of [
       "/",
       "/friends",
@@ -464,7 +473,11 @@ try {
       "/leaderboards",
       "/leagues?mode=duos",
     ]) {
-      await page.goto("http://127.0.0.1:3100" + path);
+      console.log('Browser route',path);
+      await page.goto("http://127.0.0.1:3100" + path,{waitUntil:"domcontentloaded"});
+      try { await page.locator("main h1:visible,main h2:visible").first().waitFor({state:"visible",timeout:30000}); }
+      catch(e){await capture(page,{path:'.qa/browser-failure.png',fullPage:true,animations:"disabled",timeout:60000});writeFileSync('.qa/browser-failure.html',await page.content());console.log('Failed page',page.url(),await page.locator('body').innerText());throw e;}
+      ok(await page.getByText("Reality lost the connection.",{exact:true}).count()===0);
       await page.waitForTimeout(300);
       const dialog = page.getByRole("dialog");
       if (await dialog.isVisible())
@@ -476,11 +489,64 @@ try {
           () => document.documentElement.scrollWidth <= window.innerWidth
         )
       );
-      await page.screenshot({
+      await capture(page,{
         path: ".qa/mobile-" + path.split("?")[0].replaceAll("/", "_") + ".png",
-        fullPage: true,
+        fullPage: true, animations: "disabled", timeout: 60000,
       });
     }
+    // Two legacy accounts cannot claim the same new public handle concurrently.
+    const legacy=await Promise.all([0,1].map(i=>prisma.user.create({data:{email:`legacy${i}@example.test`,name:'PRIVATE LEGACY',passwordHash:'unused'}})));
+    const claims=await Promise.all(legacy.map(async u=>fetch('http://127.0.0.1:3100/api/account/username',{method:'PUT',headers:{cookie:await cookie(u),'Content-Type':'application/json'},body:JSON.stringify({username:'same_public_handle'})})));
+    ok(claims.filter(r=>r.status===200).length===1);ok(claims.filter(r=>r.status===409).length===1);
+    // WG09–11: verify the actual onboarding controls, daily return, Boards and completion states.
+    const newcomer=await prisma.user.create({data:{username:'qa_newcomer',email:'newcomer@example.test',name:'PRIVATE QA',passwordHash:'unused',timezone:'America/New_York'}});
+    const newContext=await browser.newContext({viewport:{width:390,height:844}});
+    await newContext.addCookies([{name:'wrong_session',value:(await cookie(newcomer)).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
+    const practice=await newContext.newPage();
+    practice.on("pageerror",e=>{errors.push(String(e));console.error("Practice exception",practice.url(),String(e));});
+    practice.setDefaultNavigationTimeout(90000);
+    practice.setDefaultTimeout(15000);
+    await practice.goto('http://127.0.0.1:3100/play');
+    ok(await practice.getByRole('heading',{name:'Make your call.',exact:true}).isVisible());
+    await capture(practice,{path:'.qa/onboarding-1.png',fullPage:true,animations:"disabled",timeout:60000});
+    await practice.getByRole('button',{name:'YES',exact:true}).click();
+    await practice.getByRole('button',{name:'Back your confidence',exact:true}).click();
+    await practice.getByRole('button',{name:'80% Bold',exact:true}).click();
+    await capture(practice,{path:'.qa/onboarding-2.png',fullPage:true,animations:"disabled",timeout:60000});
+    await practice.getByRole('button',{name:'Lock in practice call',exact:true}).click();
+    ok(await practice.getByText('Illustrative result. No real Edge awarded.').isVisible());
+    ok(await prisma.prediction.count({where:{userId:newcomer.id}})===0);
+    await practice.getByRole('button',{name:'Intuition',exact:true}).click();
+    await capture(practice,{path:'.qa/onboarding-3.png',fullPage:true,animations:"disabled",timeout:60000});
+    await practice.getByRole('button',{name:'Make your calls',exact:true}).click();
+    await practice.waitForURL('**/play/round');
+    await practice.getByRole('button',{name:'YES',exact:true}).click();
+    await practice.getByRole('button',{name:'80% Bold',exact:true}).click();
+    await practice.getByRole('button',{name:'Lock It In',exact:true}).click();
+    await practice.getByText('Your call',{exact:true}).waitFor({state:'visible',timeout:30000});
+    ok(await practice.getByText('Your call',{exact:true}).isVisible());
+    await capture(practice,{path:'.qa/reveal.png',fullPage:true,animations:'disabled',timeout:60000});
+    await practice.getByRole('button',{name:'Research',exact:true}).click();
+    await practice.getByRole('button',{name:'Continue',exact:true}).click();
+    await practice.getByText('Reasoning saved.',{exact:true}).waitFor({state:'visible'});
+    ok((await prisma.prediction.findFirst({where:{userId:newcomer.id},include:{reflection:true}})).reflection.reasoning.includes('research'));
+    await practice.goto('http://127.0.0.1:3100/play');
+    ok(await practice.getByRole('heading',{name:'You’re not done yet.',exact:true}).isVisible());
+    await capture(practice,{path:'.qa/daily-entrance.png',fullPage:true,animations:"disabled",timeout:60000});
+    for(const path of ['/leaderboards','/leaderboards?view=race','/leaderboards?scope=friends','/leaderboards?scope=category&category=Politics','/dashboard','/notifications','/rivalries','/challenges']){
+      await practice.goto('http://127.0.0.1:3100'+path);
+      ok(await practice.getByRole('navigation',{name:'Primary navigation'}).isVisible());
+      ok(await practice.getByRole('navigation',{name:'Footer',exact:true}).count()===0);
+      const width=await practice.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].map(e=>({tag:e.tagName,cls:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})).filter(r=>r.right>innerWidth+1||r.left< -1)}));
+      if(width.width>width.viewport){console.log('Overflow',path,JSON.stringify(width));await capture(practice,{path:'.qa/overflow.png',fullPage:true,animations:'disabled',timeout:60000});}
+      ok(width.width<=width.viewport);
+      await capture(practice,{path:'.qa/state-'+path.replaceAll(/[/?=]/g,'_')+'.png',fullPage:true,animations:"disabled",timeout:60000});
+    }
+    await practice.goto('http://127.0.0.1:3100/leaderboards?view=race');
+    const point=practice.locator('circle[role=button]').first();if(await point.count()){await point.focus();ok((await practice.locator('.race-readout').innerText()).includes('Edge'));}
+    await newContext.close();
+    const completeContext=await browser.newContext({viewport:{width:390,height:844}});await completeContext.addCookies([{name:'wrong_session',value:(await cookie(await prisma.user.findUnique({where:{id:users[2].id}}))).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
+    const done=await completeContext.newPage();await done.goto('http://127.0.0.1:3100/play/round');ok(await done.getByRole('heading',{name:'You’ve said your piece.',exact:true}).isVisible());await capture(done,{path:'.qa/daily-completion.png',fullPage:true,animations:"disabled",timeout:60000});await completeContext.close();
     await page.goto("http://127.0.0.1:3100/dashboard");
     const promotion = page.getByRole("dialog");
     if (await promotion.isVisible())
@@ -507,10 +573,45 @@ try {
     const storyPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save PNG", exact: true }).click();
     await (await storyPromise).saveAs(".qa/export-story.png");
-    ok(!errors.length);
+    assert.deepEqual(errors,[],"Browser pages must not raise uncaught exceptions");ok(!errors.length);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("http://127.0.0.1:3100/");
-    await page.screenshot({ path: ".qa/desktop-home.png", fullPage: true });
+    await capture(page,{ path: ".qa/desktop-home.png", fullPage: true });
+    // Release checks for app-wide tactile controls and compact navigation.
+    const accessible=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    await accessible.addCookies([{name:'wrong_session',value:cookies[0].split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
+    const controls=await accessible.newPage();controls.setDefaultTimeout(30000);controls.setDefaultNavigationTimeout(90000);
+    controls.on('pageerror',e=>errors.push(String(e)));
+    await controls.goto('http://127.0.0.1:3100/dashboard');
+    const welcome=controls.getByRole('dialog');if(await welcome.isVisible())await welcome.getByRole('button',{name:'Continue',exact:true}).tap();
+    ok(await controls.locator('.streak-fire svg').evaluate(el=>getComputedStyle(el).animationName)==='none');
+    await controls.getByRole('button',{name:'Open menu',exact:true}).tap();
+    ok(await controls.getByRole('link',{name:'Privacy',exact:true}).isVisible());
+    await controls.getByRole('button',{name:'Close menu',exact:true}).tap();
+    await controls.goto('http://127.0.0.1:3100/dashboard/account');
+    const arm=controls.getByRole('button',{name:'Hold to open deletion options',exact:true});
+    await arm.focus();await arm.press('Enter');
+    ok(await controls.getByRole('button',{name:'Confirm opening deletion options',exact:true}).isVisible());
+    ok(await controls.getByPlaceholder('DELETE',{exact:true}).count()===0);
+    await controls.getByRole('button',{name:'Confirm opening deletion options',exact:true}).press('Enter');
+    await controls.getByPlaceholder('DELETE',{exact:true}).waitFor({state:'visible'});
+    ok(!(await controls.getByRole('button',{name:'Permanently delete my account',exact:true}).isEnabled()));
+    await controls.getByRole('button',{name:'Cancel',exact:true}).tap();
+    ok(await prisma.user.count({where:{id:a}})===1);
+    for(const width of [320,390,768,1440]){
+      await controls.setViewportSize({width,height:900});
+      await controls.goto('http://127.0.0.1:3100/leaderboards');
+      const nav=controls.getByRole('navigation',{name:'Primary navigation'});
+      assert.deepEqual(await nav.locator('a').allTextContents(),['Home','Play','Boards','Leagues','You']);ok(true);
+      ok(await controls.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      ok(await nav.isVisible());
+      await controls.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+      ok(await controls.getByText('How standings work',{exact:true}).isVisible());
+      const lastControl=await controls.getByText('How standings work',{exact:true}).boundingBox();
+      const bottomBar=await nav.boundingBox();ok(lastControl.y+lastControl.height<=bottomBar.y);
+    }
+    assert.deepEqual(errors,[],'Release controls must not raise browser exceptions');
+    await accessible.close();
     await browser.close();
   }
   writeFileSync(".qa/integration.log", `PASS ${checks} integration checks\n`);

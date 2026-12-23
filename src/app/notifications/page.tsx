@@ -1,3 +1,4 @@
+import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -70,15 +71,7 @@ export default async function Notifications() {
           );
         })}
         {!rows.length && (
-          <div className="ux-panel">
-            <h2 className="text-lg">You’re all caught up.</h2>
-            <p className="ux-sub my-3">
-              Friend requests, challenges, and team nudges will arrive here.
-            </p>
-            <Link href="/friends" className="ux-button">
-              Find friends
-            </Link>
-          </div>
+          <ExperienceEmpty kind="notifications"/>
         )}
       </div>
     </div>
