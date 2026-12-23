@@ -138,7 +138,7 @@ export default async function HQ({
   const reasoningRows=collectiveCalls.length?await prisma.predictionReflection.findMany({where:{predictionId:{in:collectiveCalls.map(p=>p.id)}},select:{predictionId:true,reasoning:true}}):[];
   const collectiveMethods=['intuition','research','experience'].map(method=>{const ids=new Set(reasoningRows.filter(r=>readReasoning(r.reasoning).includes(method as 'intuition'|'research'|'experience')).map(r=>r.predictionId));const calls=collectiveCalls.filter(p=>ids.has(p.id));return {method,n:calls.length,accuracy:calls.length?Math.round(100*calls.filter(p=>p.score!>0).length/calls.length):null,confidence:calls.length?Math.round(calls.reduce((sum,p)=>sum+p.confidence,0)/calls.length):null};});
   return (
-    <div className="approved-ux ux-screen">
+    <div className={`approved-ux ux-screen ${!duo && view === "home" ? "squad-hq-screen" : ""}`}>
       <Link
         href={`/leagues?mode=${duo ? "duos" : "squads"}`}
         className="ux-sub underline"
@@ -264,6 +264,7 @@ export default async function HQ({
           >
             {progress.map((p) => (
               <ProgressRing
+                emphasis={!duo}
                 key={p.id}
                 label={p.id === u?.id ? "You" : publicUsername({id:p.id,username:p.username})}
                 count={p.count}

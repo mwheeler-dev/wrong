@@ -166,6 +166,7 @@ export function SplitBar({
   );
 }
 export function ProgressRing({
+  emphasis = false,
   label,
   count,
   target = 10,
@@ -175,6 +176,7 @@ export function ProgressRing({
   count: number;
   target?: number;
   href?: string;
+  emphasis?: boolean;
 }) {
   const percent = Math.min(1, count / Math.max(1, target)),
     contents = (
@@ -182,13 +184,13 @@ export function ProgressRing({
         <div
           className="ux-ring"
           style={{
-            background: `conic-gradient(#9acc00 ${percent * 360}deg,#ddd 0)`,
+            background: `conic-gradient(${emphasis ? "#B8F000" : "#9acc00"} ${percent * 360}deg,${emphasis ? "#555" : "#ddd"} 0)`,
           }}
         >
           <span className={count > 0 ? "played" : ""}>
-            {label === "You" ? "Y" : label.slice(0, 1).toUpperCase()}
+            {emphasis ? <UIIcon name={count >= target ? "check" : "clock"} className="h-8 w-8" /> : label === "You" ? "Y" : label.slice(0, 1).toUpperCase()}
           </span>
-          {count >= target && (
+          {!emphasis && count >= target && (
             <b>
               <UIIcon name="check" className="h-3 w-3" />
             </b>
