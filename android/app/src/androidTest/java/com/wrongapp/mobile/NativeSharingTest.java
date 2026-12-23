@@ -97,9 +97,17 @@ public class NativeSharingTest {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(intent)){
             ready(scenario);
             scenario.onActivity(a -> assertEquals("https://www.wrong-app.com/about?from=qa", a.getBridge().getIntentUri().toString()));
-            js(scenario,"window.__qaLaunch=null;window.Capacitor.nativePromise('App','getLaunchUrl',{}).then(r=>window.__qaLaunch=r.url);");
-            waitJs(scenario,"typeof window.__qaLaunch==='string'");
-            assertEquals("\"https://www.wrong-app.com/about?from=qa\"",js(scenario,"window.__qaLaunch"));
+            // A remote document can finish navigation after the initial bridge is ready.
+            // Reissue this read-only native call rather than losing a callback with that document.
+            String result="null";
+            long deadline=SystemClock.elapsedRealtime()+45000;
+            while(SystemClock.elapsedRealtime()<deadline){
+                js(scenario,"window.__qaLaunch=null;window.Capacitor.nativePromise('App','getLaunchUrl',{}).then(r=>window.__qaLaunch=r.url).catch(e=>window.__qaLaunch='error:'+e.message);");
+                SystemClock.sleep(250);
+                result=js(scenario,"window.__qaLaunch");
+                if("\"https://www.wrong-app.com/about?from=qa\"".equals(result))return;
+            }
+            assertEquals("Native App.getLaunchUrl after document navigation", "\"https://www.wrong-app.com/about?from=qa\"",result);
         }
     }
 
