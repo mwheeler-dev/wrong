@@ -1,6 +1,6 @@
 # WG12–14 verification
 
-Application commit: `548514f2850f6b91d80d3a7f57b0e2e5e7695d20`.
+Final application commit: `522cdeb05a3ef01adec6f4ea947546ad57452863`. The build and all 171 integration checks were rerun successfully after the Squad HQ correction.
 
 All images here are actual browser renders or actual PNG exports from the disposable local `wrong_test` database. The named QA players and statistics are test fixtures, never production records. The preview uses its own dedicated database and checks its name before schema operations.
 
@@ -25,6 +25,8 @@ All images here are actual browser renders or actual PNG exports from the dispos
 | Identity control | Sharing actions | [export-hidden-identity.png](export-hidden-identity.png) | Actual PNG exported after disabling username and selecting lime. |
 | Weekly Showdown | `/recap` | [weekly-showdown.png](weekly-showdown.png) | Real-data fixture recap, alternating poster slides, progression and sharing. |
 | Six distinction ceremonies | `/distinctions` | [0](promotion-0.png), [1](promotion-1.png), [2](promotion-2.png), [3](promotion-3.png), [4](promotion-4.png), [5](promotion-5.png) | Six authored insignia/motion structures rendered; previews explicitly award nothing. Reduced-motion capture verifies final readable state. |
+
+Squad HQ live verification: `/teams/wg12-preview-squad` was inspected after successful preview deployment `25536a33-704d-40db-a670-8b96f47b8539`. The identity, stats and lineup now share the approved ink composition, with clock/check participation rings. Dormant, partial and completed ring renders passed targeted checks.
 
 ## Release limits
 
