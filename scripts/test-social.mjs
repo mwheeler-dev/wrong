@@ -480,6 +480,7 @@ try {
       ok(await page.getByText("Reality lost the connection.",{exact:true}).count()===0);
       await page.waitForTimeout(300);
       const dialog = page.getByRole("dialog");
+      if(path==="/dashboard")await dialog.waitFor({state:"visible",timeout:30000});
       if (await dialog.isVisible())
         await dialog
           .getByRole("button", { name: "Continue", exact: true })
@@ -583,7 +584,7 @@ try {
     const controls=await accessible.newPage();controls.setDefaultTimeout(30000);controls.setDefaultNavigationTimeout(90000);
     controls.on('pageerror',e=>errors.push(String(e)));
     await controls.goto('http://127.0.0.1:3100/dashboard');
-    const welcome=controls.getByRole('dialog');if(await welcome.isVisible())await welcome.getByRole('button',{name:'Continue',exact:true}).tap();
+    const welcome=controls.getByRole('dialog');await welcome.waitFor({state:'visible',timeout:30000});await welcome.getByRole('button',{name:'Continue',exact:true}).tap();
     await controls.getByText('Participation and pending calls',{exact:true}).click();
     ok(await controls.locator('.streak-fire svg').evaluate(el=>getComputedStyle(el).animationName)==='none');
     await controls.getByRole('button',{name:'Open menu',exact:true}).tap();

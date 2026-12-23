@@ -1,5 +1,5 @@
+"use client";
 import {authoredCopy} from "@/lib/social/personality";
-'use client';
 import {useState,useRef,useEffect} from 'react';
 import {formatEdge} from '@/lib/edge';
 import {UIIcon} from './ApprovedUI';
