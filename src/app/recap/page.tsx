@@ -1,3 +1,4 @@
+import {readReasoning} from "@/lib/reasoning";
 import {publicUsername} from "@/lib/usernames";
 import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { friendIds } from "@/lib/social/data";
 import { UIIcon } from "@/components/ApprovedUI";
-import { RecordShare } from "@/components/RecordShare";
+import { WeeklyShowdown, type ShowdownSlide } from "@/components/WeeklyShowdown";
 import { formatEdge } from "@/lib/edge";
 export const dynamic = "force-dynamic";
 export default async function Recap() {
@@ -26,6 +27,8 @@ export default async function Recap() {
       select: {
         userId: true,
         score: true,
+        confidence: true,
+        reflection: { select: { reasoning: true } },
         question: { select: { category: true } },
       },
     }),
@@ -57,83 +60,11 @@ export default async function Recap() {
       }))
       .sort((a, b) => b.edge - a.edge)[0];
   if(!own.length)return <div className="approved-ux ux-screen"><ExperienceEmpty kind="weekly"/></div>;
-  return (
-    <div className="approved-ux ux-screen">
-      <section className="ux-dark">
-        <div className="flex justify-between">
-          <p className="text-lg font-bold">
-            Wrong<span className="text-accent">.</span>
-          </p>
-          <p className="ux-kicker text-accent">Weekly recap</p>
-        </div>
-        {own.length ? (
-          <>
-            <div className="mx-auto my-8 flex aspect-square w-[65%] max-w-xs items-center justify-center rounded-full border border-accent/20">
-              <UIIcon name="trophy" className="h-[70%] w-[70%] text-accent" />
-            </div>
-            <h1 className="text-center text-3xl font-extrabold sm:text-5xl">
-              #{rank} THIS WEEK
-            </h1>
-            <p className="mt-6 text-center text-xl font-semibold">
-              {edge > 0
-                ? "Reality was on your side."
-                : edge < 0
-                ? "Reality had other plans."
-                : "The record held its ground."}
-            </p>
-            <div className="ux-feature lime mt-5 text-center text-ink">
-              <p className="ux-number">{formatEdge(edge)}</p>
-              <p className="ux-kicker font-bold">Edge earned</p>
-            </div>
-            <div className="ux-feature-grid mt-3">
-              {[
-                [accuracy + "%", "Accuracy"],
-                [days + "/7", "Days played"],
-                [own.length, "Resolved calls"],
-                [category?.category ?? "—", "Strongest category"],
-              ].map(([n, label]) => (
-                <div className="ux-feature dark" key={label}>
-                  <p className="text-xl font-semibold">{n}</p>
-                  <p className="ux-sub mt-2">{label}</p>
-                </div>
-              ))}
-            </div>
-            <hr className="ux-divider" />
-            <p className="text-center font-bold text-accent">
-              Think you can do it again?
-            </p>
-            <RecordShare
-              title="Your week"
-              metric={formatEdge(edge)}
-              context={`#${rank} among your friends · ${accuracy}% accuracy · ${own.length} resolved calls`}
-              username={publicUsername(user)}
-              punchline={
-                edge > 0
-                  ? "Reality was on your side."
-                  : "The comeback has next week booked."
-              }
-            />
-          </>
-        ) : (
-          <>
-            <h1 className="mt-6 text-3xl">
-              Your next chapter starts with a call.
-            </h1>
-            <p className="ux-sub mt-4">
-              No settled calls for the last completed UTC week. Your first recap
-              appears when there is a real record to show.
-            </p>
-            <Link className="ux-button mt-5" href="/play">
-              Play today
-            </Link>
-          </>
-        )}
-        <p className="mt-4 text-center text-xs text-paper/60">
-          {start.toLocaleDateString("en-US", { timeZone: "UTC" })} –{" "}
-          {new Date(+end - 1).toLocaleDateString("en-US", { timeZone: "UTC" })}{" "}
-          · UTC
-        </p>
-      </section>
-    </div>
-  );
+  const slides:ShowdownSlide[]=[{title:"Your week in judgment.",metric:formatEdge(edge),context:`Edge earned this week · ${own.length} settled calls.`,punchline:edge>0?"Reality was unusually cooperative.":edge<0?"The comeback has next week booked.":"Reality called it even."}, {title:"The receipts are in.",metric:`${accuracy}%`,context:`${own.filter(p=>p.score!>0).length} correct from ${own.length} resolved calls.`,punchline:own.length<10?"Early evidence. Keep the sample size in mind.":"Every call. Every receipt."}];
+  const intuition=own.filter(p=>readReasoning(p.reflection?.reasoning).includes("intuition"));
+  if(intuition.length>=10)slides.push({title:"Source: Trust Me Bro.",metric:`${Math.round(100*intuition.filter(p=>p.score!>0).length/intuition.length)}%`,context:`Accuracy on ${intuition.length} intuition-based calls.`,punchline:"No sources. No explanation. The record speaks."});
+  const miss=[...own].filter(p=>p.score!<0).sort((a,b)=>b.confidence-a.confidence)[0];
+  if(miss)slides.push({title:"The Audacity.",metric:`${miss.confidence}%`,context:"Confidence on your biggest-confidence miss this week.",punchline:"Confidence made its position clear. Reality disagreed."});
+  if(days)slides.push({title:"You showed up.",metric:`${days}/7`,context:"Days you made calls this week.",punchline:"An opinion is a commitment when there is a record."});
+  return <div className="approved-ux ux-screen"><WeeklyShowdown slides={slides} username={publicUsername(user)} period={`${start.toLocaleDateString("en-US",{timeZone:"UTC"})} – ${new Date(+end-1).toLocaleDateString("en-US",{timeZone:"UTC"})}`}/></div>;
 }

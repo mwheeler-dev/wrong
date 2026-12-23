@@ -14,7 +14,7 @@ import { ScoreCard } from "@/components/ScoreCard";
 import { Streak } from "@/components/Streak";
 import { Calibration } from "@/components/Calibration";
 import { ThinkingProfile } from "@/components/ThinkingProfile";
-import { Journal } from "@/components/Journal";
+import {intellectualInsights} from "@/lib/calibrationInsights";
 import { InfoTooltip } from "@/components/InfoTooltip";
 import {
   PendingCarousel,
@@ -33,22 +33,21 @@ import {
 } from "@/lib/feedback";
 import { computeStreak } from "@/lib/streaks";
 import { calibrationVerdict, computeCalibration } from "@/lib/calibration";
-import { buildJournal } from "@/lib/journal";
+
 import { computeThinkingProfile } from "@/lib/thinkingProfile";
 import { readReasoning } from "@/lib/reasoning";
 
 export const dynamic = "force-dynamic";
 
 const DASHBOARD_RESOLVED_PREVIEW = 5;
-const DASHBOARD_JOURNAL_DAYS = 3;
+
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const timeZone = getUserTimezone(user);
 
-  const [predictions, dailyReflections] = await Promise.all([
-    prisma.prediction.findMany({
+  const predictions = await prisma.prediction.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       include: {
@@ -65,15 +64,10 @@ export default async function DashboardPage() {
         // Per-prediction reflection (chips + optional text). Null until
         // the user submits via the ReasoningInput component on /play.
         reflection: {
-          select: { reasoning: true, text: true },
+          select: { reasoning: true },
         },
       },
-    }),
-    prisma.dailyReflection.findMany({
-      where: { userId: user.id },
-      orderBy: { date: "desc" },
-    }),
-  ]);
+    });
 
   const identity = await syncIdentity(user.id);
   const honors = await prisma.playerHonor.findMany({
@@ -192,28 +186,6 @@ export default async function DashboardPage() {
     }))
   );
 
-  // Journal: only days with actual written reflections. Pass per-prediction
-  // reflection records through; buildJournal filters out unreflected rows.
-  const journalDays = buildJournal(
-    predictions.map((p) => ({
-      id: p.id,
-      createdAt: p.createdAt,
-      answer: p.answer,
-      confidence: p.confidence,
-      score: p.score,
-      question: {
-        text: p.question.text,
-        category: p.question.category,
-        correctAnswer: p.question.correctAnswer,
-      },
-      reflection: p.reflection
-        ? { reasoning: p.reflection.reasoning, text: p.reflection.text }
-        : null,
-    })),
-    dailyReflections.map((r) => ({ date: r.date, text: r.text })),
-    { limitDays: DASHBOARD_JOURNAL_DAYS, timeZone }
-  );
-
   // Pending → carousel items. Overdue = the question's resolution date is
   // already in the past. That's the user-visible signal of the bug Part 1
   // fixed; once an admin resolves, the carousel item moves to Resolved.
@@ -232,12 +204,16 @@ export default async function DashboardPage() {
 
   const resolvedPreview = resolved.slice(0, DASHBOARD_RESOLVED_PREVIEW);
 
+  const aggregate=await prisma.prediction.groupBy({by:['userId'],where:{score:{not:null}},_sum:{score:true}});
+  const standing=resolved.length?1+aggregate.filter(r=>(r._sum.score??0)>allTimeScore).length:null;
+  const insights=intellectualInsights(resolved.map(p=>({confidence:p.confidence,score:p.score,resolvedAt:p.resolvedAt,category:p.question.category,reasoning:readReasoning(p.reflection?.reasoning)})));
   return (
     <div className="approved-ux ux-screen pb-12">
-      <h1 className="sr-only">Your competitive identity</h1>
+
       {identity && (
         <Identity
-          username={identity.username}
+          username={publicUsername(user)}
+          accuracy={accuracy} standing={standing} streak={streakStats.streak}
           rank={identity.rank}
           title={identity.rankTitle}
           edge={allTimeScore}
@@ -249,70 +225,12 @@ export default async function DashboardPage() {
           memberSince={user.createdAt.toISOString()}
         />
       )}
-      <AroundYou userId={user.id} />
-
-      <div className="mt-6">
-        <Streak stats={streakStats} history={participationHistory(predictions.map(p=>p.createdAt),timeZone)} />
-      </div>
-
-      <Link
-        href="/play"
-        className="btn-accent mt-4 inline-flex w-full sm:hidden"
-      >
-        Play today
-      </Link>
-
-      <div className="mt-10 flex items-center gap-2">
-        <p className="label">Edge</p>
-        <InfoTooltip label="What is Edge?">
-          Edge increases when your predictions are correct relative to your
-          confidence.
-        </InfoTooltip>
-      </div>
-      <p className="mt-1 text-sm text-muted">
-        Reality keeps score. Edge is the difference.
-      </p>
-      <section className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <ScoreCard
-          label="Today’s Edge"
-          value={todayScore >= 0 ? `+${todayScore}` : todayScore}
-          emphasized
-        />
-        <ScoreCard
-          label="This week’s Edge"
-          value={weekScore >= 0 ? `+${weekScore}` : weekScore}
-        />
-        <ScoreCard
-          label="All-time Edge"
-          value={allTimeScore >= 0 ? `+${allTimeScore}` : allTimeScore}
-        />
-        <ScoreCard
-          label="Accuracy"
-          value={accuracy == null ? "—" : `${accuracy}%`}
-          hint={`${resolved.length} resolved`}
-        />
-        <ScoreCard
-          label="Avg. confidence"
-          value={avgConfidence == null ? "—" : `${avgConfidence}%`}
-          hint={`${predictions.length} predictions`}
-        />
-        <ScoreCard
-          label={dangerousConfidenceLabel(dangerSeverity)}
-          value={dangerousLevel == null ? "—" : `${dangerousLevel}%`}
-          unit={dangerousLevel == null ? undefined : "confidence"}
-          hint={dangerousConfidenceLine(dangerousLevel, dangerSeverity)}
-        />
-      </section>
-
       <CompetitiveRecord
         userId={user.id}
         username={publicUsername(user)}
       />
-      <section className="mt-10">
-        <Calibration rows={calibrationRows} verdict={verdict} />
-        <ThinkingProfile profile={thinkingProfile} />
-      </section>
-
+      <nav className="identity-destinations" aria-label="Your record"><Link href="/dashboard/thinking"><strong>Thinking Profile</strong><span>How you arrive at your calls.</span><b>›</b></Link><Link href="/dashboard/calibration"><strong>Calibration</strong><span>How well your confidence matches reality.</span><b>›</b></Link><Link href="/dashboard/resolved"><strong>Prediction Record</strong><span>Every call. Every receipt.</span><b>›</b></Link></nav>
+      <details className="identity-more"><summary>Participation and pending calls</summary><Streak stats={streakStats} history={participationHistory(predictions.map(p=>p.createdAt),timeZone)}/>
       <section className="mt-10">
         <div className="flex items-baseline justify-between gap-3">
           <div>
@@ -376,25 +294,7 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between gap-3">
-          <div>
-            <h2 className="display text-2xl sm:text-3xl">Reflections</h2>
-            <p className="text-sm text-muted">
-              Only days you actually wrote or picked reasoning.
-            </p>
-          </div>
-          <Link
-            href="/dashboard/reflections"
-            className="text-sm font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-ink/80"
-          >
-            View reflections
-          </Link>
-        </div>
-        <div className="mt-3">
-          <Journal days={journalDays} />
-        </div>
-      </section>
+      </details>
     </div>
   );
 }

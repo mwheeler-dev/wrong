@@ -17,6 +17,9 @@ export default async function Player({
   return (
     <div className="approved-ux ux-screen">
       <Identity
+        self={u?.id===p.id}
+        accuracy={p.accuracy}
+        streak={p.currentStreak}
         username={p.username}
         rank={p.rank}
         title={p.rankTitle}

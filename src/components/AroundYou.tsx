@@ -31,6 +31,8 @@ export async function AroundYou({ userId }: { userId: string }) {
       resolvedAt: { gte: new Date(+end - 7 * 86400000), lt: end },
     },
   });
+  const challenges=await prisma.challenge.findMany({where:{toId:userId,fromId:{in:ids},status:"PENDING",expiresAt:{gt:new Date()}},orderBy:{createdAt:"desc"},take:4});
+  const cards=[...challenges.map(e=>({id:e.id,kind:"INCOMING CHALLENGE",title:"You’ve been called out.",metric:"VS",text:"A friend thinks they know better than you.",action:"Accept challenge",href:`/challenges?challenge=${e.id}`})),...events.map(e=>({id:e.id,kind:"NEW HONOR",title:e.title,metric:"✦",text:`@${players.find(p=>p.id===e.userId)?.username??""} · ${e.description}`,action:"View player",href:`/players/${e.userId}`})),...(previousWeek?[{id:"week",kind:"WEEKLY SHOWDOWN",title:"The receipts are in.",metric:String(previousWeek),text:"Your settled calls from last week. A competitive record worth revisiting.",action:"See your week",href:"/recap"}]:[])];
   return (
     <section className="mt-6">
       <div className="flex items-baseline justify-between gap-3">
@@ -39,48 +41,7 @@ export async function AroundYou({ userId }: { userId: string }) {
           {inbox ? `${inbox} unread` : "Inbox"}
         </Link>
       </div>
-      <div data-craft-carousel className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2">
-        {previousWeek > 0 && (
-          <Link
-            href="/recap"
-            className="min-w-[160px] max-w-[200px] shrink-0 rounded-2xl bg-accent p-3"
-          >
-            <p className="text-lg font-semibold">Your week.</p>
-            <p className="mt-5 text-2xl">{previousWeek} calls</p>
-            <p className="mt-4 text-xs">Weekly recap ready</p>
-          </Link>
-        )}
-        {events.map((e) => (
-          <Link
-            href={`/rivalries/${e.userId}`}
-            key={e.id}
-            className="ux-panel min-w-[160px] max-w-[200px] shrink-0"
-          >
-            <p className="text-sm break-all">
-              @{players.find((p) => p.id === e.userId)?.username ?? "player"}
-            </p>
-            <p className="display mt-3 text-2xl">{e.title}</p>
-            <p className="mt-2 text-sm text-muted">{e.description}</p>
-          </Link>
-        ))}
-        <Link
-          href="/friends"
-          className="ux-dark min-w-[160px] max-w-[200px] shrink-0"
-        >
-          <p className="!text-lg">Your people. Your rivalries.</p>
-          <p className="mt-3 text-sm">
-            {ids.length
-              ? `${ids.length} friends · see who thinks differently`
-              : "Invite the friend who always has an opinion."}
-          </p>
-        </Link>
-        <Link href="/challenges" className="card min-w-[200px] shrink-0">
-          <p className="!text-lg">Settle a disagreement.</p>
-          <p className="mt-3 text-sm text-muted">
-            Your incoming and settled challenges.
-          </p>
-        </Link>
-      </div>
+      {cards.length ? <div data-craft-carousel className="around-carousel">{cards.map((c,i)=><article className={`around-moment tone-${i%3}`} key={c.id}><p className="ux-kicker">{c.kind}</p><h3>{c.title}</h3><strong>{c.metric}</strong><p>{c.text}</p><Link className="ux-button" href={c.href}>{c.action}</Link></article>)}</div>:<div className="first-rival"><p className="ux-kicker text-accent">RECRUIT YOUR FIRST RIVAL</p><h3>Everybody knows that one person.</h3><div className="first-rival-art" aria-hidden="true"><span>YOU</span><b>VS</b><span>?</span></div><p>The one who’s never wrong. Allegedly.</p><Link className="ux-button mt-5" href="/friends">{ids.length?"Find your next matchup":"Send an invitation"}</Link></div>}
     </section>
   );
 }

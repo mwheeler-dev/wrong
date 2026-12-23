@@ -84,7 +84,7 @@ export function ResolvedHistory({ items }: { items: ResolvedRow[] }) {
           item.category,
           item.answer,
           item.correctAnswer ?? "",
-          item.reflectionText ?? "",
+
         ]
           .join(" ")
           .toLowerCase();
@@ -382,7 +382,7 @@ function ResolvedRowCard({ p }: { p: ResolvedRow }) {
         {p.confidence}% · Reality said{" "}
         <strong className="text-ink">{p.correctAnswer}</strong>
       </p>
-      {(p.reasoning.length > 0 || p.reflectionText) && (
+      {(p.reasoning.length > 0) && (
         <div className="mt-2">
           {p.reasoning.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -396,11 +396,7 @@ function ResolvedRowCard({ p }: { p: ResolvedRow }) {
               ))}
             </div>
           )}
-          {p.reflectionText && (
-            <p className="mt-2 text-sm italic text-ink/85">
-              &ldquo;{p.reflectionText}&rdquo;
-            </p>
-          )}
+
         </div>
       )}
     </div>

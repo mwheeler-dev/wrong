@@ -38,7 +38,7 @@ const entries = [
   ],
   [
     "What do other players see?",
-    "Public usernames, aggregate scores, and earned distinctions. Accepted friends see calls only after making their own. Thinking statistics and activity sharing require opt-in. Journal text, private names, and email addresses are never included in social views.",
+    "Public usernames, aggregate scores, and earned distinctions. Accepted friends see calls only after making their own. Thinking statistics and activity sharing require opt-in. Private names, email addresses and historical private notes are never included in social views.",
   ],
   [
     "How can I manage notifications?",

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {DistinctionArt} from "@/components/DistinctionArt";
 import { RANKS } from "@/lib/social/rules";
 import { UIIcon, type IconName } from "@/components/ApprovedUI";
 const editions: [string, string, string, IconName][] = [
@@ -62,21 +63,7 @@ export default function Distinctions() {
       <div className="mt-4 space-y-2">
         {[...RANKS].reverse().map((rank, i) => (
           <article className="ux-dark flex items-center gap-4" key={rank}>
-            <UIIcon
-              name={
-                (
-                  [
-                    "crown",
-                    "target",
-                    "brain",
-                    "shield",
-                    "eye",
-                    "shield",
-                  ] as IconName[]
-                )[i]
-              }
-              className="h-10 w-10 shrink-0 text-accent"
-            />
+            <DistinctionArt rank={5-i} className="h-28 w-24 shrink-0 text-accent"/>
             <div>
               <h2 className="text-lg text-accent">{rank}.</h2>
               <p className="ux-sub mt-2">

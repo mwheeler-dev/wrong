@@ -23,7 +23,7 @@ export default async function ResolvedHistoryPage() {
       question: {
         select: { text: true, category: true, correctAnswer: true },
       },
-      reflection: { select: { reasoning: true, text: true } },
+      reflection: { select: { reasoning: true } },
     },
   });
 
@@ -37,7 +37,7 @@ export default async function ResolvedHistoryPage() {
     score: p.score,
     resolvedAt: (p.resolvedAt ?? p.createdAt).toISOString(),
     reasoning: readReasoning(p.reflection?.reasoning),
-    reflectionText: p.reflection?.text ?? null,
+    reflectionText: null,
   }));
 
   return (

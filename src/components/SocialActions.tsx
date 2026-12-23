@@ -506,7 +506,8 @@ export function TeamForm({ initialSize = 3 }: { initialSize?: number }) {
         <span className="text-accent">.</span>
       </h2>
       <div className="ux-dark mt-4 text-center">
-        <ShieldEmblem className="mx-auto h-32 w-28 text-accent" />
+        {size===2?<div className="duo-alliance" aria-label="Two players, one alliance"><span>1</span><span>2</span></div>:<svg viewBox="0 0 200 180" className="squad-collective mx-auto" aria-label="Five players, one shield"><path d="M100 5 185 40 170 120Q145 157 100 177 55 157 30 120L15 40Z" fill="currentColor"/>{[[100,45],[58,78],[142,78],[75,125],[125,125]].map(([x,y])=><circle key={x+','+y} cx={x} cy={y} r="14" fill="#0a0a0a"/>)}</svg>}
+        <h3 className="mt-4 text-3xl">{size===2?"Two minds.":"Assemble."}</h3><p className="mt-3">{size===2?"One questionable alliance.":"Make collective judgment everybody’s problem."}</p>
         <span className="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-ink">
           <UIIcon name={emblem as IconName} className="h-7 w-7" />
         </span>
@@ -604,7 +605,7 @@ export function PrivacySettings({
         Social privacy & notifications
       </summary>
       <p className="my-3 text-sm text-muted">
-        Journal text stays private. Thinking sharing reveals aggregate
+        Private account data stays private. Thinking sharing reveals aggregate
         statistics only.
       </p>
       {(Object.keys(prefs) as (keyof typeof prefs)[]).map((k) => (

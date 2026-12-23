@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
+import { SocialPoster } from "./SocialPoster";
 import { UIIcon } from "./ApprovedUI";
 type Props = {
   title: string;
@@ -43,8 +44,11 @@ export function RecordShare(props: Props) {
       props.combined ? "combined" : props.lime ? "rivalry" : "league"
     );
   const svg = useRef<SVGSVGElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [lime,setLime]=useState(!!props.lime), [showIdentity,setShowIdentity]=useState(true);
   useEffect(() => {
     if (!open) return;
+    dialog.current?.showModal();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const close = (e: KeyboardEvent) => {
@@ -98,20 +102,7 @@ export function RecordShare(props: Props) {
         : "The first title is still out there."
       : "The numbers are starting to get personal."
     : props.punchline;
-  const punchLines =
-    punchline === "The numbers are starting to get personal."
-      ? ["The numbers are starting", "to get personal."]
-      : punchline === "Just put my name on the trophy."
-      ? ["Just put my name", "on the trophy."]
-      : lines(punchline, 31);
-  const combined = hasRecords && type === "combined",
-    metricSize = combined
-      ? 48
-      : Math.min(
-          type === "league" && hasRecords ? 94 : 68,
-          Math.floor(280 / (Math.max(1, metric.length) * 0.6))
-        ),
-    punchY = combined ? top + 288 : top + 240;
+  const combined = hasRecords && type === "combined";
   async function exportImage(share: boolean) {
     setBusy(true);
     setError("");
@@ -175,203 +166,16 @@ export function RecordShare(props: Props) {
         <UIIcon name="share" className="h-4 w-4" />
         Share record
       </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Share your competitive record"
-          className="fixed inset-0 z-[90] overflow-y-auto bg-ink/60 p-3 py-6"
-        >
-          <div className="ux-panel mx-auto max-w-[620px] !p-4 text-ink">
-            <div className="mb-3 flex justify-end">
-              <button
-                autoFocus
-                className="btn-ghost"
-                onClick={() => setOpen(false)}
-              >
-                Close preview
-              </button>
-            </div>
-            <div className="ux-tabs !justify-start">
-              {hasRecords &&
-                (["rivalry", "league", "combined"] as const).map((t) => (
-                  <button
-                    key={t}
-                    className={`!flex-none capitalize ${
-                      type === t ? "selected" : ""
-                    }`}
-                    onClick={() => setType(t)}
-                  >
-                    {t[0].toUpperCase() + t.slice(1)}
-                  </button>
-                ))}
-            </div>
-            <div className="ux-tabs mt-3 !justify-start">
-              <button
-                className={`!flex-none ${!story ? "selected" : ""}`}
-                onClick={() => setStory(false)}
-              >
-                Feed · 4:5
-              </button>
-              <button
-                className={`!flex-none ${story ? "selected" : ""}`}
-                onClick={() => setStory(true)}
-              >
-                Story · 9:16
-              </button>
-            </div>
-            <svg
-              ref={svg}
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox={`0 0 340 ${H}`}
-              width="340"
-              height={H}
-              className="mx-auto mt-4 h-auto w-full max-w-[340px] overflow-hidden rounded-lg"
-              role="img"
-              aria-label={`${title} ${metric}. ${context}. ${punchline}`}
-              style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
-            >
-              <rect
-                width="340"
-                height={H}
-                fill={black ? "#0a0a0a" : "#b8f000"}
-              />
-              <g
-                fill="none"
-                stroke={black ? "#b8f000" : "#0a0a0a"}
-                opacity=".13"
-              >
-                {[26, 46, 66].map((r) => (
-                  <circle key={r} cx="322" cy={story ? 106 : 24} r={r} />
-                ))}
-              </g>
-              <g fill={ink}>
-                <text
-                  x="30"
-                  y={top}
-                  fontSize={Math.min(
-                    12,
-                    280 / ((props.username.length + 1) * 0.6)
-                  )}
-                >
-                  @{props.username}
-                </text>
-                <text x="30" y={top + 64} fontSize="23" fontWeight="700">
-                  {title}
-                </text>
-                <text
-                  x="30"
-                  y={top + (combined ? 122 : 146)}
-                  fill={accent}
-                  fontSize={metricSize}
-                  fontWeight="700"
-                  letterSpacing=".3"
-                >
-                  {metric}
-                </text>
-                {lines(context, combined ? 45 : 40).map((line, i) => (
-                  <text
-                    key={line + i}
-                    x="30"
-                    y={top + (combined ? 148 : 176) + i * 18}
-                    fontSize="14"
-                  >
-                    {line}
-                  </text>
-                ))}
-                {hasRecords && type !== "league" && (
-                  <>
-                    <rect
-                      x="30"
-                      y={top + (combined ? 164 : 210)}
-                      width="280"
-                      height="4"
-                      rx="2"
-                      fill={black ? "#333" : "#0a0a0a"}
-                      opacity={black ? 1 : 0.2}
-                    />
-                    {rate !== null && (
-                      <rect
-                        x="30"
-                        y={top + (combined ? 164 : 210)}
-                        width={(280 * rate) / 100}
-                        height="4"
-                        rx="2"
-                        fill={accent}
-                      />
-                    )}
-                  </>
-                )}
-                {hasRecords &&
-                  type === "league" &&
-                  titles > 0 &&
-                  Array.from({ length: Math.min(10, titles) }, (_, i) => (
-                    <rect
-                      key={i}
-                      x={30 + i * 24}
-                      y={top + 194}
-                      width="18"
-                      height="5"
-                      rx="2.5"
-                      fill="#b8f000"
-                    />
-                  ))}
-                {combined && (
-                  <>
-                    <text
-                      x="30"
-                      y={top + 226}
-                      fontSize="48"
-                      fontWeight="700"
-                      fill="#b8f000"
-                    >
-                      {titles}×
-                    </text>
-                    <text x="30" y={top + 248} fontSize="14">
-                      League champion
-                    </text>
-                  </>
-                )}
-                {punchLines.map((line, i) => (
-                  <text key={i} x="30" y={punchY + i * 24} fontSize="16">
-                    {line}
-                  </text>
-                ))}
-                <text
-                  x="30"
-                  y={H - (story ? 76 : 32)}
-                  fontSize="34"
-                  fontWeight="800"
-                  fill={accent}
-                >
-                  Wrong.
-                </text>
-              </g>
-            </svg>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                disabled={busy}
-                className="btn-accent"
-                onClick={() => exportImage(true)}
-              >
-                Share PNG
-              </button>
-              <button
-                disabled={busy}
-                className="btn-primary"
-                onClick={() => exportImage(false)}
-              >
-                Save PNG
-              </button>
-            </div>
-            {error && (
-              <p role="alert" className="mt-3 text-sm text-bad">
-                {error}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      {open && <dialog ref={dialog} className="share-studio" aria-label="Share your competitive record" onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)}>
+        <div className="share-studio-head"><h2>The group chat needs to see this.</h2><button autoFocus onClick={()=>setOpen(false)} aria-label="Close preview">×</button></div>
+        {hasRecords && <div className="share-format">{(["rivalry","league","combined"] as const).map(t=><button key={t} aria-pressed={type===t} onClick={()=>setType(t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}</div>}
+        <div className="share-format"><button aria-pressed={!story} onClick={()=>setStory(false)}>Feed · 4:5</button><button aria-pressed={story} onClick={()=>setStory(true)}>Story · 9:16</button></div>
+        <SocialPoster ref={svg} title={hasRecords ? type==="league" ? "Build your legacy." : type==="combined" ? "The record." : "Rent free." : props.title} eyebrow={hasRecords ? type==="league" ? "LEAGUE TITLES" : "RIVALRY RECORD" : "THE RECEIPTS"} metric={metric} context={context} punchline={punchline} username={showIdentity ? props.username : undefined} lime={lime} story={story} progress={hasRecords && type!=="league" ? rate : null} secondary={combined ? `${titles} league title${titles===1 ? "" : "s"}` : undefined}/>
+        <div className="share-appearance"><span>Card appearance</span><div><button aria-label="Lime appearance" aria-pressed={lime} className="lime" onClick={()=>setLime(true)}>{lime ? "✓" : ""}</button><button aria-label="Black appearance" aria-pressed={!lime} className="black" onClick={()=>setLime(false)}>{!lime ? "✓" : ""}</button></div></div>
+        <label className="share-identity"><input type="checkbox" checked={showIdentity} onChange={e=>setShowIdentity(e.target.checked)}/>Include my username</label>
+        <div className="share-actions"><button disabled={busy} onClick={()=>exportImage(true)}><UIIcon name="share"/>Share PNG</button><button disabled={busy} onClick={()=>exportImage(false)}><UIIcon name="share"/>Save PNG</button></div>
+        {busy && <p role="status">Preparing your receipt.</p>}{error && <p role="alert">{error}</p>}
+      </dialog>}
     </div>
   );
 }
