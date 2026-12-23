@@ -55,13 +55,15 @@ jobs:
           WRONG_UPLOAD_KEY_PASSWORD: ${{ secrets.WRONG_UPLOAD_KEY_PASSWORD }}
         run: |
           bash gradlew :app:bundleRelease :app:lintRelease --no-daemon
-          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee signing-verification.txt
+          grep -q "jar verified\." signing-verification.txt
       - uses: actions/upload-artifact@v4
         with:
           name: wrong-signed-release-candidate
           path: |
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/reports/lint-results-release.html
+            android/signing-verification.txt
           if-no-files-found: error
       - name: Remove private build inputs
         if: always()

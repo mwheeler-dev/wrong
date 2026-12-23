@@ -7,6 +7,8 @@ export async function deliverImage(
   share: boolean,
 ) {
   if (Capacitor.isNativePlatform()) {
+    if(!share&&Capacitor.getPlatform()==='android'&&!Capacitor.isPluginAvailable('WrongImageExport'))share=true;
+    if(!Capacitor.isPluginAvailable('Filesystem')||!Capacitor.isPluginAvailable('Share'))throw Error('Update the Android app, or open Wrong. in your browser to export this image.');
     const [{ Filesystem, Directory }, { Share }] = await Promise.all([
       import("@capacitor/filesystem"),
       import("@capacitor/share"),
@@ -50,8 +52,8 @@ export async function deliverImage(
   }
   const file = new File([png], name, { type: "image/png" });
   if (share && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title });
-    return "shared";
+    try {await navigator.share({ files: [file], title });return "shared";}
+    catch(error){if(error instanceof Error&&error.name==='AbortError')return 'cancelled';throw error;}
   }
   const url = URL.createObjectURL(png),
     link = document.createElement("a");

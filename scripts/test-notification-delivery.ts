@@ -1,8 +1,10 @@
 // Only run from the disposable integration database harness. Transport is injected,
 // so this verifies real DB delivery state without sending external notifications.
 import assert from 'node:assert/strict';
+import {hashPassword} from '../src/lib/auth';
+import {SignJWT} from 'jose';
 import {prisma} from '../src/lib/prisma';
-import {notify} from '../src/lib/social/data';
+import {notify} from '../src/lib/notifications/enqueue';
 import {dispatchPush,retryDelay} from '../src/lib/notifications/delivery';
 if(new URL(process.env.DATABASE_URL!).pathname!='/wrong_test')throw Error('Disposable database required.');
 let checks=0;const ok=(v:unknown)=>{assert(v);checks++};
@@ -25,6 +27,24 @@ async function main(){
  await dispatchPush(async()=>{throw Error('Revoked session must never send')});ok(await prisma.pushDelivery.count({where:{deviceId:device.id,status:'SKIPPED'}})===1);
  await prisma.pushDevice.update({where:{id:device.id},data:{sessionVersion:1}});await notify(u.id,'challenge:optout','You’ve been called out.','/challenges');await prisma.notificationSettings.update({where:{userId:u.id},data:{push:false}});await dispatchPush(async()=>{throw Error('Opt-out must never send')});ok(await prisma.pushDelivery.count({where:{deviceId:device.id,status:'SKIPPED'}})===2);
  await prisma.notificationSettings.update({where:{userId:u.id},data:{push:true}});await notify(u.id,'challenge:parallel','You’ve been called out.','/challenges');let parallel=0;await Promise.all([dispatchPush(async()=>{parallel++;await new Promise(r=>setTimeout(r,25))}),dispatchPush(async()=>{parallel++})]);ok(parallel===1);
+
+ const password='QA-local-session-only-15!';await prisma.user.update({where:{id:u.id},data:{passwordHash:await hashPassword(password)}});
+ const login=await fetch('http://127.0.0.1:3100/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u.email,password})});ok(login.status===200);
+ const setCookie=login.headers.get('set-cookie')??'',session=setCookie.split(';')[0];ok(/HttpOnly/i.test(setCookie));ok(/Secure/i.test(setCookie));ok(/Max-Age=2592000/i.test(setCookie));
+ ok((await fetch('http://127.0.0.1:3100/api/social',{headers:{cookie:session}})).status===200);
+ const wrong=await fetch('http://127.0.0.1:3100/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u.email,password:'wrong-qa-only'})});ok(wrong.status===401);
+ const {chromium}=await import('@playwright/test');const portable=(await import('@sparticuz/chromium')).default;
+ const browser=await chromium.launch({headless:true,executablePath:await portable.executablePath(),args:portable.args});
+ try{
+  const destination=await prisma.socialNotification.create({data:{userId:u.id,key:'qa-auth-return:'+u.id,title:'Your week has receipts.',href:'/recap'}});
+  const context=await browser.newContext({viewport:{width:390,height:844}});const page=await context.newPage();page.setDefaultTimeout(30000);page.setDefaultNavigationTimeout(90000);
+  await page.goto('http://127.0.0.1:3100/notifications/'+destination.id);ok(page.url().includes('/login?next='));
+  await page.getByLabel('Email',{exact:true}).fill(u.email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL('**/recap');ok(true);
+  ok(!!(await prisma.socialNotification.findUniqueOrThrow({where:{id:destination.id}})).readAt);await page.reload();ok(page.url().endsWith('/recap'));
+  const storage=await context.storageState();await context.close();const reopened=await browser.newContext({storageState:storage});const reopenedPage=await reopened.newPage();await reopenedPage.goto('http://127.0.0.1:3100/notifications');ok(reopenedPage.url().endsWith('/notifications'));await reopened.close();
+ }finally{await browser.close()}
+ const logout=await fetch('http://127.0.0.1:3100/api/auth/logout',{method:'POST',headers:{cookie:session},redirect:'manual'});ok(logout.status===303);ok((await fetch('http://127.0.0.1:3100/api/social',{headers:{cookie:session}})).status===401);
+ const expired=await new SignJWT({sub:u.id,v:2}).setProtectedHeader({alg:'HS256'}).setIssuedAt().setExpirationTime(Math.floor(Date.now()/1000)-60).sign(new TextEncoder().encode(process.env.AUTH_SECRET!));ok((await fetch('http://127.0.0.1:3100/api/social',{headers:{cookie:'wrong_session='+expired}})).status===401);
  await prisma.socialNotification.deleteMany({where:{userId:u.id}});await prisma.user.delete({where:{id:u.id}});ok(await prisma.pushDevice.count({where:{userId:u.id}})===0);ok(await prisma.pushDelivery.count({where:{deviceId:device.id}})===0);
  console.log(`PASS ${checks} durable notification delivery checks (injected transport, real disposable DB)`);
 }

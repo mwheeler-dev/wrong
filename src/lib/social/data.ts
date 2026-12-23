@@ -1,6 +1,5 @@
-import {authoredCopy} from "./personality";
-import {randomUUID} from "node:crypto";
-import {notificationCategory} from "@/lib/notifications/content";
+import {notify} from "@/lib/notifications/enqueue";
+export {notify} from "@/lib/notifications/enqueue";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { computeStreak } from "@/lib/streaks";
@@ -50,27 +49,6 @@ export async function friendIds(id: string) {
   return rows
     .map((r) => (r.a === id ? r.b : r.a))
     .filter((other) => !blocked.has(other));
-}
-export async function notify(
-  userId: string,
-  key: string,
-  title: string,
-  href: string
-) {
-  const pref = await prisma.socialPreference.findUnique({ where: { userId } });
-  if (pref?.notifications === false) return;
-  const copy=key.startsWith('challenge:')?authoredCopy('Called Out',key):key.startsWith('rank:')?authoredCopy('Promotion Notice',key):key.startsWith('resolved:')?authoredCopy('Resolved Notice',key):'';
-  if(copy)title+=' · '+copy;
-  await prisma.$transaction(async tx=>{
-    const settings=await tx.notificationSettings.findUnique({where:{userId}});
-    if(settings&&!settings.categories.includes(notificationCategory(key)))return;
-    const id=randomUUID();
-    const created=await tx.socialNotification.createMany({data:[{id,userId,key,title,href}],skipDuplicates:true});
-    if(!created.count||!settings?.push)return;
-    const user=await tx.user.findUnique({where:{id:userId},select:{sessionVersion:true}});if(!user)return;
-    const devices=await tx.pushDevice.findMany({where:{userId,enabled:true,sessionVersion:user.sessionVersion},select:{id:true}});
-    if(devices.length)await tx.pushDelivery.createMany({data:devices.map(d=>({notificationId:id,deviceId:d.id})),skipDuplicates:true});
-  });
 }
 const rankPopulation = cache(async () => {
   const calls = await prisma.prediction.findMany({

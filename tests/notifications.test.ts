@@ -19,3 +19,10 @@ test('relative notification timestamps handle current, old and future events',()
  const now=new Date('2026-12-23T12:00:00Z');assert.equal(relativeTime(now,now),'Just now');
  assert.equal(relativeTime(new Date(+now-12*60000),now),'12m ago');assert.equal(relativeTime(new Date(+now-3600000),now),'1h ago');assert.equal(relativeTime(new Date(+now-86400000),now),'Yesterday');assert.equal(relativeTime(new Date(+now+60000),now),'Just now');
 });
+test('browser share cancellation is recoverable',async()=>{
+ const {deliverImage}=await import('../src/lib/shareImage');
+ const original=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{canShare:()=>true,share:async()=>{throw new DOMException('Cancelled','AbortError')}}});
+ try{assert.equal(await deliverImage(new Blob(['png']), 'receipt.png','Wrong.',true),'cancelled');}
+ finally{if(original)Object.defineProperty(globalThis,'navigator',original);else Reflect.deleteProperty(globalThis,'navigator');}
+});
