@@ -463,7 +463,7 @@ try {
     page.setDefaultNavigationTimeout(90000);
     page.setDefaultTimeout(60000);
     let errors = [];
-    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("pageerror", (e) => {errors.push(String(e));console.error("Browser exception",page.url(),String(e));});
     for (const path of [
       "/",
       "/friends",
@@ -503,7 +503,7 @@ try {
     const newContext=await browser.newContext({viewport:{width:390,height:844}});
     await newContext.addCookies([{name:'wrong_session',value:(await cookie(newcomer)).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
     const practice=await newContext.newPage();
-    practice.on("pageerror",e=>errors.push(String(e)));
+    practice.on("pageerror",e=>{errors.push(String(e));console.error("Practice exception",practice.url(),String(e));});
     practice.setDefaultNavigationTimeout(90000);
     practice.setDefaultTimeout(15000);
     await practice.goto('http://127.0.0.1:3100/play');
@@ -573,7 +573,7 @@ try {
     const storyPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save PNG", exact: true }).click();
     await (await storyPromise).saveAs(".qa/export-story.png");
-    ok(!errors.length);
+    assert.deepEqual(errors,[],"Browser pages must not raise uncaught exceptions");ok(!errors.length);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("http://127.0.0.1:3100/");
     await capture(page,{ path: ".qa/desktop-home.png", fullPage: true });
