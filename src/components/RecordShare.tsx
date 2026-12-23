@@ -31,7 +31,8 @@ export function RecordShare(props: Props) {
     [showIdentity, setShowIdentity] = useState(true);
   useEffect(() => {
     if (!open) return;
-    dialog.current?.showModal();
+    const modal=dialog.current;
+    modal?.showModal();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const close = (e: KeyboardEvent) => {
@@ -39,6 +40,7 @@ export function RecordShare(props: Props) {
     };
     document.addEventListener("keydown", close);
     return () => {
+      modal?.close();
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", close);
     };

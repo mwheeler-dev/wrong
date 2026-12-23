@@ -57,7 +57,7 @@ export async function CompetitiveRecord({
         />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className="relative overflow-hidden rounded-2xl bg-accent p-4">
+        <div className="relative overflow-hidden rounded-2xl bg-accent p-4 text-ink">
           <UIIcon name="swords" className="h-6 w-6" />
           <p className="mt-6 break-words text-4xl font-semibold tabular-nums tracking-normal sm:text-5xl">
             {wins}–{losses}

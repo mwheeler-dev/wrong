@@ -15,7 +15,9 @@ export function PromotionCeremony({
   const ref = useRef<HTMLDialogElement>(null),
     tier = Math.max(0, Math.min(5, rank));
   useEffect(() => {
-    ref.current?.showModal();
+    const modal=ref.current;
+    modal?.showModal();
+    return ()=>modal?.close();
   }, []);
   return (
     <dialog
@@ -71,7 +73,7 @@ export function PromotionCeremony({
           ? "Ceremony preview. No distinction awarded."
           : "Reality recognizes the record."}
       </p>
-      <button autoFocus className="ux-button" onClick={onClose}>
+      <button autoFocus className="ux-button" onClick={()=>{ref.current?.close();onClose();}}>
         Continue
       </button>
     </dialog>

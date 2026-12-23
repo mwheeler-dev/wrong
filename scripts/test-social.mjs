@@ -576,13 +576,14 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("http://127.0.0.1:3100/");
     await capture(page,{ path: ".qa/desktop-home.png", fullPage: true });
+    await context.close(); // Keep mobile/accessibility and evidence runs isolated from background pages.
     // Release checks for app-wide tactile controls and compact navigation.
     const accessible=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
     await accessible.addCookies([{name:'wrong_session',value:cookies[0].split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
     const controls=await accessible.newPage();controls.setDefaultTimeout(30000);controls.setDefaultNavigationTimeout(90000);
     controls.on('pageerror',e=>errors.push(String(e)));
     await controls.goto('http://127.0.0.1:3100/dashboard');
-    const welcome=controls.getByRole('dialog');await welcome.waitFor({state:'visible',timeout:30000});await welcome.getByRole('button',{name:'Continue',exact:true}).tap();
+    const welcome=controls.getByRole('dialog');await welcome.waitFor({state:'visible',timeout:30000});await welcome.getByRole('button',{name:'Continue',exact:true}).tap();await welcome.waitFor({state:'hidden'});
     await controls.getByText('Participation and pending calls',{exact:true}).click();
     ok(await controls.locator('.streak-fire svg').evaluate(el=>getComputedStyle(el).animationName)==='none');
     await controls.getByRole('button',{name:'Open menu',exact:true}).tap();

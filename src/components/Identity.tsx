@@ -171,7 +171,7 @@ export function Identity({
             })}
           </small>
         )}
-        <div className="identity-collection-actions">
+        {selected&&<div className="identity-collection-actions">
           <button onClick={() => setCeremony(true)}>Replay promotion</button>
           <RecordShare
             title={title}
@@ -180,7 +180,7 @@ export function Identity({
             username={username}
             punchline="Reality recognizes the record."
           />
-        </div>
+        </div>}
       </div>
       {ceremony && (
         <PromotionCeremony

@@ -1,3 +1,4 @@
+import {UIIcon} from "@/components/ApprovedUI";
 import { ResolutionCeremony } from "@/components/ResolutionCeremony";
 import { publicUsername } from "@/lib/usernames";
 import { ExperienceEmpty } from "@/components/ExperienceEmpty";
@@ -106,7 +107,7 @@ export default async function DashboardPage() {
     ? 1 + aggregate.filter((r) => (r._sum.score ?? 0) > allTimeScore).length
     : null;
   return (
-    <div className="approved-ux ux-screen pb-12">
+    <div className="approved-ux ux-screen pb-12 identity-screen">
       {identity && (
         <Identity
           username={publicUsername(user)}
@@ -126,17 +127,17 @@ export default async function DashboardPage() {
       )}
       <CompetitiveRecord userId={user.id} username={publicUsername(user)} />
       <nav className="identity-destinations" aria-label="Your record">
-        <Link href="/dashboard/thinking">
+        <Link href="/dashboard/thinking"><UIIcon name="brain" className="identity-destination-icon"/>
           <strong>Thinking Profile</strong>
           <span>How you arrive at your calls.</span>
           <b>›</b>
         </Link>
-        <Link href="/dashboard/calibration">
+        <Link href="/dashboard/calibration"><UIIcon name="target" className="identity-destination-icon"/>
           <strong>Calibration</strong>
           <span>How well your confidence matches reality.</span>
           <b>›</b>
         </Link>
-        <Link href="/dashboard/resolved">
+        <Link href="/dashboard/resolved"><UIIcon name="clock" className="identity-destination-icon"/>
           <strong>Prediction Record</strong>
           <span>Every call. Every receipt.</span>
           <b>›</b>
