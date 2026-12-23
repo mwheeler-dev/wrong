@@ -1,3 +1,4 @@
+import {momentCopy} from "@/lib/social/personality";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { friendIds } from "@/lib/social/data";
@@ -32,7 +33,7 @@ export async function AroundYou({ userId }: { userId: string }) {
     },
   });
   const challenges=await prisma.challenge.findMany({where:{toId:userId,fromId:{in:ids},status:"PENDING",expiresAt:{gt:new Date()}},orderBy:{createdAt:"desc"},take:4});
-  const cards=[...challenges.map(e=>({id:e.id,kind:"INCOMING CHALLENGE",title:"You’ve been called out.",metric:"VS",text:"A friend thinks they know better than you.",action:"Accept challenge",href:`/challenges?challenge=${e.id}`})),...events.map(e=>({id:e.id,kind:"NEW HONOR",title:e.title,metric:"✦",text:`@${players.find(p=>p.id===e.userId)?.username??""} · ${e.description}`,action:"View player",href:`/players/${e.userId}`})),...(previousWeek?[{id:"week",kind:"WEEKLY SHOWDOWN",title:"The receipts are in.",metric:String(previousWeek),text:"Your settled calls from last week. A competitive record worth revisiting.",action:"See your week",href:"/recap"}]:[])];
+  const cards=[...challenges.map(e=>({id:e.id,kind:"INCOMING CHALLENGE",title:"You’ve been called out.",metric:"VS",text:momentCopy("challenge",e.id,new Date().toISOString().slice(0,10)),action:"Accept challenge",href:`/challenges?challenge=${e.id}`})),...events.map(e=>({id:e.id,kind:"NEW HONOR",title:e.title,metric:"✦",text:`@${players.find(p=>p.id===e.userId)?.username??""} · ${e.description}`,action:"View player",href:`/players/${e.userId}`})),...(previousWeek?[{id:"week",kind:"WEEKLY SHOWDOWN",title:"The receipts are in.",metric:String(previousWeek),text:"Your settled calls from last week. A competitive record worth revisiting.",action:"See your week",href:"/recap"}]:[])];
   return (
     <section className="mt-6">
       <div className="flex items-baseline justify-between gap-3">

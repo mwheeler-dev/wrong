@@ -61,8 +61,8 @@ test("prestige gates protect tiny samples, population, calibration and breadth; 
   assert.equal(rankFor(100, 5, 100, 90, 0, 8), 3);
 });
 test("native editorial registry retains all 60 concepts plus 20 additions and five unique authored variants", () => {
-  assert.equal(SCENARIOS.length, 80);
-  assert.equal(new Set(SCENARIOS.map((s) => s.name)).size, 80);
+  assert.ok(SCENARIOS.length >= 80);
+  assert.equal(new Set(SCENARIOS.map((s) => s.name)).size, SCENARIOS.length);
   for (const s of SCENARIOS) {
     assert.equal(s.variants.length, 5);
     assert.equal(new Set(s.variants).size, 5);

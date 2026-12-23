@@ -6,7 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { PrismaClient } from "@prisma/client";
 import { SignJWT } from "jose";
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { writeFileSync, readFileSync } from "node:fs";
 const dbUser = userInfo().username;
 mkdirSync(".qa", { recursive: true });
 const binary =
@@ -584,6 +584,7 @@ try {
     controls.on('pageerror',e=>errors.push(String(e)));
     await controls.goto('http://127.0.0.1:3100/dashboard');
     const welcome=controls.getByRole('dialog');if(await welcome.isVisible())await welcome.getByRole('button',{name:'Continue',exact:true}).tap();
+    await controls.getByText('Participation and pending calls',{exact:true}).click();
     ok(await controls.locator('.streak-fire svg').evaluate(el=>getComputedStyle(el).animationName)==='none');
     await controls.getByRole('button',{name:'Open menu',exact:true}).tap();
     ok(await controls.getByRole('link',{name:'Privacy',exact:true}).isVisible());
@@ -612,6 +613,33 @@ try {
     }
     assert.deepEqual(errors,[],'Release controls must not raise browser exceptions');
     await accessible.close();
+    // WG12–14: evidence fixtures are confined to this disposable wrong_test database.
+    const identityUser=await prisma.user.create({data:{username:'qa_calibration',name:'PRIVATE EVIDENCE',email:'evidence@example.test',passwordHash:'unused',timezone:'America/New_York',playIntroStartedAt:new Date()}});
+    const weekEnd=new Date();weekEnd.setUTCHours(0,0,0,0);weekEnd.setUTCDate(weekEnd.getUTCDate()-((weekEnd.getUTCDay()+6)%7));const settled=new Date(+weekEnd-3*86400000);
+    for(const [confidence,n,correct] of [[60,15,8],[70,12,8],[80,11,7]])for(let i=0;i<n;i++){
+      const q=await prisma.question.create({data:{text:`QA evidence ${confidence}-${i}`,category:'Sports',resolutionCriteria:'Isolated test fixture',publishDate:new Date(+settled-86400000),resolutionDate:settled,status:'RESOLVED',correctAnswer:i<correct?'YES':'NO'}});
+      await prisma.prediction.create({data:{userId:identityUser.id,questionId:q.id,answer:'YES',confidence,score:i<correct?confidence:-confidence,createdAt:new Date(+settled-3600000),resolvedAt:settled,reflection:{create:{reasoning:['intuition'],text:'PRIVATE HISTORICAL NOTE MUST STAY STORED'}}}});
+    }
+    const evidenceContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});await evidenceContext.addCookies([{name:'wrong_session',value:(await cookie(identityUser)).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
+    const evidencePage=await evidenceContext.newPage();evidencePage.setDefaultTimeout(30000);evidencePage.setDefaultNavigationTimeout(90000);evidencePage.on('pageerror',e=>errors.push(String(e)));
+    await evidencePage.goto('http://127.0.0.1:3100/dashboard/calibration');
+    ok(await evidencePage.getByText('Confidence got ahead of the evidence.',{exact:true}).isVisible());ok(await evidencePage.getByText('-16 pp',{exact:true}).isVisible());ok(await evidencePage.locator('.confidence-evidence-cards button').count()===4);
+    await capture(evidencePage,{path:'.qa/calibration-80.png',fullPage:true,animations:'disabled',timeout:60000});
+    await evidencePage.locator('.confidence-evidence-cards button').nth(1).click();ok((await evidencePage.locator('.calibration-detail').innerText()).includes('67% accuracy'));
+    await evidencePage.locator('.confidence-evidence-cards button').nth(3).click();ok((await evidencePage.locator('.calibration-detail').innerText()).includes('No results'));
+    await evidencePage.goto('http://127.0.0.1:3100/dashboard/resolved');ok(!(await evidencePage.locator('body').innerText()).includes('PRIVATE HISTORICAL NOTE'));ok(await prisma.predictionReflection.count({where:{prediction:{userId:identityUser.id},text:'PRIVATE HISTORICAL NOTE MUST STAY STORED'}})===38);
+    await evidencePage.goto('http://127.0.0.1:3100/recap');ok(await evidencePage.getByRole('heading',{name:'Weekly Showdown.',exact:true}).isVisible());await capture(evidencePage,{path:'.qa/weekly-showdown.png',fullPage:true,animations:'disabled',timeout:60000});
+    await evidencePage.getByRole('button',{name:'Share record',exact:true}).first().click();const studio=evidencePage.getByRole('dialog');ok(await studio.isVisible());
+    await studio.getByLabel('Include my username').uncheck();ok(!(await studio.locator('svg.social-poster').textContent()).includes('qa_calibration'));
+    await studio.getByLabel('Lime appearance',{exact:true}).click();ok(await studio.locator('svg.social-poster>rect').getAttribute('fill')==='#B8F000');
+    ok(await studio.locator('svg.social-poster').evaluate(svg=>[...svg.querySelectorAll('text')].every(t=>{const b=t.getBBox();return b.x>=0&&b.x+b.width<=1080&&b.y>=0&&b.y+b.height<=1350;})));
+    const hiddenDownload=evidencePage.waitForEvent('download');await studio.getByRole('button',{name:'Save PNG',exact:true}).click();await(await hiddenDownload).saveAs('.qa/export-hidden-identity.png');
+    await studio.getByRole('button',{name:'Story · 9:16',exact:true}).click();ok(await studio.locator('svg.social-poster').getAttribute('viewBox')==='0 0 1080 1920');await capture(evidencePage,{path:'.qa/share-studio.png',fullPage:true,animations:'disabled',timeout:60000});
+    for(const [file,width,height] of [['export-feed.png',1080,1350],['export-story.png',1080,1920],['export-hidden-identity.png',1080,1350]]){const data=readFileSync('.qa/'+file);ok(data.readUInt32BE(16)===width&&data.readUInt32BE(20)===height);}
+    await studio.getByRole('button',{name:'Close preview',exact:true}).click();
+    await evidencePage.goto('http://127.0.0.1:3100/distinctions');
+    for(let tier=0;tier<6;tier++){await evidencePage.getByLabel('Competitive distinction',{exact:true}).selectOption(String(tier));await evidencePage.getByRole('button',{name:'Preview ceremony',exact:true}).click();const ceremony=evidencePage.getByRole('dialog');ok(await ceremony.getByText('Ceremony preview. No distinction awarded.',{exact:true}).isVisible());ok(await ceremony.evaluate((el,t)=>el.classList.contains('ceremony-'+t),tier));await capture(evidencePage,{path:'.qa/promotion-'+tier+'.png',fullPage:true,animations:'disabled',timeout:60000});await ceremony.getByRole('button',{name:'Continue',exact:true}).click();}
+    await evidenceContext.close();assert.deepEqual(errors,[],'Identity, recap and exports must not raise browser exceptions');
     await browser.close();
   }
   writeFileSync(".qa/integration.log", `PASS ${checks} integration checks\n`);

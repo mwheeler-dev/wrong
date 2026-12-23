@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
+import { deliverImage } from "@/lib/shareImage";
 import { SocialPoster } from "./SocialPoster";
 import { UIIcon } from "./ApprovedUI";
 type Props = {
@@ -15,37 +16,19 @@ type Props = {
   championships?: number;
   combined?: boolean;
 };
-function lines(text: string, max: number) {
-  const result: string[] = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    if ((line + " " + word).trim().length > max && line) {
-      result.push(line);
-      line = "";
-    }
-    if (word.length > max) {
-      if (line) {
-        result.push(line);
-        line = "";
-      }
-      for (let i = 0; i < word.length; i += max)
-        result.push(word.slice(i, i + max));
-    } else line += (line ? " " : "") + word;
-  }
-  if (line) result.push(line);
-  return result;
-}
 export function RecordShare(props: Props) {
   const [open, setOpen] = useState(false),
     [story, setStory] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
     [type, setType] = useState<"rivalry" | "league" | "combined">(
-      props.combined ? "combined" : props.lime ? "rivalry" : "league"
+      props.combined ? "combined" : props.lime ? "rivalry" : "league",
     );
   const svg = useRef<SVGSVGElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [lime,setLime]=useState(!!props.lime), [showIdentity,setShowIdentity]=useState(true);
+  const [lime, setLime] = useState(!!props.lime),
+    [showIdentity, setShowIdentity] = useState(true);
   useEffect(() => {
     if (!open) return;
     dialog.current?.showModal();
@@ -60,26 +43,21 @@ export function RecordShare(props: Props) {
       document.removeEventListener("keydown", close);
     };
   }, [open]);
-  const hasRecords = props.wins !== undefined,
-    black = hasRecords ? type !== "rivalry" : !props.lime,
-    ink = black ? "#fff" : "#0a0a0a",
-    accent = black ? "#b8f000" : "#0a0a0a",
-    H = story ? 604.444 : 425,
-    top = story ? 122 : 45;
+  const hasRecords = props.wins !== undefined;
   const wins = props.wins ?? 0,
     losses = props.losses ?? 0,
     draws = props.draws ?? 0,
-    total = wins + losses + draws,
+    total = wins + losses,
     rate = total ? Math.round((wins / total) * 100) : null,
     titles = props.championships ?? 0;
   const title = hasRecords
     ? type === "rivalry"
       ? "RECEIPTS."
       : type === "combined"
-      ? "THE RECORD."
-      : titles >= 3
-      ? "THE DYNASTY."
-      : "THE RECORD."
+        ? "THE RECORD."
+        : titles >= 3
+          ? "THE DYNASTY."
+          : "THE RECORD."
     : props.title.toUpperCase();
   const metric = hasRecords
     ? type === "league"
@@ -97,15 +75,16 @@ export function RecordShare(props: Props) {
     ? type === "combined"
       ? "Unfortunately, it’s on record."
       : type === "league"
-      ? titles
-        ? "Just put my name on the trophy."
-        : "The first title is still out there."
-      : "The numbers are starting to get personal."
+        ? titles
+          ? "Just put my name on the trophy."
+          : "The first title is still out there."
+        : "The numbers are starting to get personal."
     : props.punchline;
   const combined = hasRecords && type === "combined";
   async function exportImage(share: boolean) {
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await document.fonts.ready;
       const markup = new XMLSerializer().serializeToString(svg.current!),
@@ -127,24 +106,22 @@ export function RecordShare(props: Props) {
         const png = await new Promise<Blob>((resolve, reject) =>
           canvas.toBlob(
             (b) => (b ? resolve(b) : reject(Error("Export failed."))),
-            "image/png"
-          )
+            "image/png",
+          ),
         );
-        const file = new File(
-          [png],
+        const result = await deliverImage(
+          png,
           `wrong-${type}-${story ? "story" : "feed"}.png`,
-          { type: "image/png" }
+          props.title,
+          share,
         );
-        if (share && navigator.canShare?.({ files: [file] }))
-          await navigator.share({ files: [file], title: props.title });
-        else {
-          const download = URL.createObjectURL(png),
-            a = document.createElement("a");
-          a.href = download;
-          a.download = file.name;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(download), 60000);
-        }
+        setNotice(
+          result.startsWith("Saved")
+            ? result
+            : result === "downloaded"
+              ? "Your PNG download is ready."
+              : "",
+        );
       } finally {
         URL.revokeObjectURL(url);
       }
@@ -166,16 +143,120 @@ export function RecordShare(props: Props) {
         <UIIcon name="share" className="h-4 w-4" />
         Share record
       </button>
-      {open && <dialog ref={dialog} className="share-studio" aria-label="Share your competitive record" onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)}>
-        <div className="share-studio-head"><h2>The group chat needs to see this.</h2><button autoFocus onClick={()=>setOpen(false)} aria-label="Close preview">×</button></div>
-        {hasRecords && <div className="share-format">{(["rivalry","league","combined"] as const).map(t=><button key={t} aria-pressed={type===t} onClick={()=>setType(t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}</div>}
-        <div className="share-format"><button aria-pressed={!story} onClick={()=>setStory(false)}>Feed · 4:5</button><button aria-pressed={story} onClick={()=>setStory(true)}>Story · 9:16</button></div>
-        <SocialPoster ref={svg} title={hasRecords ? type==="league" ? "Build your legacy." : type==="combined" ? "The record." : "Rent free." : props.title} eyebrow={hasRecords ? type==="league" ? "LEAGUE TITLES" : "RIVALRY RECORD" : "THE RECEIPTS"} metric={metric} context={context} punchline={punchline} username={showIdentity ? props.username : undefined} lime={lime} story={story} progress={hasRecords && type!=="league" ? rate : null} secondary={combined ? `${titles} league title${titles===1 ? "" : "s"}` : undefined}/>
-        <div className="share-appearance"><span>Card appearance</span><div><button aria-label="Lime appearance" aria-pressed={lime} className="lime" onClick={()=>setLime(true)}>{lime ? "✓" : ""}</button><button aria-label="Black appearance" aria-pressed={!lime} className="black" onClick={()=>setLime(false)}>{!lime ? "✓" : ""}</button></div></div>
-        <label className="share-identity"><input type="checkbox" checked={showIdentity} onChange={e=>setShowIdentity(e.target.checked)}/>Include my username</label>
-        <div className="share-actions"><button disabled={busy} onClick={()=>exportImage(true)}><UIIcon name="share"/>Share PNG</button><button disabled={busy} onClick={()=>exportImage(false)}><UIIcon name="share"/>Save PNG</button></div>
-        {busy && <p role="status">Preparing your receipt.</p>}{error && <p role="alert">{error}</p>}
-      </dialog>}
+      {open && (
+        <dialog
+          ref={dialog}
+          className="share-studio"
+          aria-label="Share your competitive record"
+          onCancel={() => setOpen(false)}
+          onClose={() => setOpen(false)}
+        >
+          <div className="share-studio-head">
+            <h2>The group chat needs to see this.</h2>
+            <button
+              autoFocus
+              onClick={() => setOpen(false)}
+              aria-label="Close preview"
+            >
+              ×
+            </button>
+          </div>
+          {hasRecords && (
+            <div className="share-format">
+              {(["rivalry", "league", "combined"] as const).map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={type === t}
+                  onClick={() => setType(t)}
+                >
+                  {t[0].toUpperCase() + t.slice(1)}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="share-format">
+            <button aria-pressed={!story} onClick={() => setStory(false)}>
+              Feed · 4:5
+            </button>
+            <button aria-pressed={story} onClick={() => setStory(true)}>
+              Story · 9:16
+            </button>
+          </div>
+          <SocialPoster
+            ref={svg}
+            title={
+              hasRecords
+                ? type === "league"
+                  ? "Build your legacy."
+                  : type === "combined"
+                    ? "The record."
+                    : "Unfinished business."
+                : props.title
+            }
+            eyebrow={
+              hasRecords
+                ? type === "league"
+                  ? "LEAGUE TITLES"
+                  : "RIVALRY RECORD"
+                : "THE RECEIPTS"
+            }
+            metric={metric}
+            context={context}
+            punchline={punchline}
+            username={showIdentity ? props.username : undefined}
+            lime={lime}
+            story={story}
+            progress={hasRecords && type !== "league" ? rate : null}
+            secondary={
+              combined
+                ? `${titles} league title${titles === 1 ? "" : "s"}`
+                : undefined
+            }
+          />
+          <div className="share-appearance">
+            <span>Card appearance</span>
+            <div>
+              <button
+                aria-label="Lime appearance"
+                aria-pressed={lime}
+                className="lime"
+                onClick={() => setLime(true)}
+              >
+                {lime ? "✓" : ""}
+              </button>
+              <button
+                aria-label="Black appearance"
+                aria-pressed={!lime}
+                className="black"
+                onClick={() => setLime(false)}
+              >
+                {!lime ? "✓" : ""}
+              </button>
+            </div>
+          </div>
+          <label className="share-identity">
+            <input
+              type="checkbox"
+              checked={showIdentity}
+              onChange={(e) => setShowIdentity(e.target.checked)}
+            />
+            Include my username
+          </label>
+          <div className="share-actions">
+            <button disabled={busy} onClick={() => exportImage(true)}>
+              <UIIcon name="share" />
+              Share PNG
+            </button>
+            <button disabled={busy} onClick={() => exportImage(false)}>
+              <UIIcon name="share" />
+              Save PNG
+            </button>
+          </div>
+          {notice && <p role="status">{notice}</p>}
+          {busy && <p role="status">Preparing your receipt.</p>}
+          {error && <p role="alert">{error}</p>}
+        </dialog>
+      )}
     </div>
   );
 }

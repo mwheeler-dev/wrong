@@ -38,7 +38,7 @@ export async function CompetitiveRecord({
     titles = await prisma.playerHonor.count({
       where: { userId, key: { startsWith: "championship:" } },
     }),
-    rate = matches.length ? Math.round((wins / matches.length) * 100) : null;
+    rate = wins+losses ? Math.round((wins / (wins+losses)) * 100) : null;
   return (
     <section className="mt-6">
       <div className="flex items-center justify-between">
@@ -93,7 +93,7 @@ export async function CompetitiveRecord({
           <p className="mt-6 text-4xl font-semibold text-accent sm:text-5xl">
             {titles}×
           </p>
-          <p className="mt-2 text-xs">Championships</p>
+          <p className="mt-2 text-xs">League titles</p>
           <div className="mt-4 flex gap-1">
             {Array.from({ length: Math.min(titles, 10) }, (_, i) => (
               <i key={i} className="h-1 w-4 rounded-full bg-accent" />

@@ -148,6 +148,8 @@ export default async function Leagues({
     identity = user ? await playerSummary(user.id) : null;
   const href = (m: string, v = "") =>
     `/leagues?mode=${m}&season=${season}${v ? "&view=" + v : ""}`;
+  const [archiveMemberships,archiveCalls]=user?await Promise.all([prisma.teamMember.findMany({where:{userId:user.id},select:{season:true},distinct:["season"]}),prisma.prediction.findMany({where:{userId:user.id,score:{not:null},resolvedAt:{not:null}},select:{resolvedAt:true}})]):[[],[]];
+  const archiveSeasons=[...new Set([seasonKey(),...archiveMemberships.map(m=>m.season),...archiveCalls.map(p=>seasonKey(p.resolvedAt!))])].sort().reverse();
   return (
     <div className="approved-ux ux-screen">
       <h1 className="ux-title large flex items-center gap-2">
@@ -510,14 +512,7 @@ export default async function Leagues({
           <label className="text-xs" htmlFor="league-season">
             Season (UTC)
           </label>
-          <input
-            id="league-season"
-            name="season"
-            type="month"
-            defaultValue={season}
-            className="input mt-2"
-            max={seasonKey()}
-          />
+          <select id="league-season" name="season" defaultValue={season} className="input mt-2">{archiveSeasons.map(key=><option key={key} value={key}>{new Date(key+"-15T00:00:00Z").toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"})}</option>)}</select>
           <input type="hidden" name="mode" value={mode} />
           <button className="ux-button outline mt-3">View season</button>
         </form>

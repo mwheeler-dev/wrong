@@ -447,6 +447,9 @@ export async function squadCard(userId: string, teamId: string) {
       },
       select: { scenario: true },
     });
+  // Preserve all existing scenario IDs and eligibility. New authored names inherit
+  // only equivalent, already-proven competitive circumstances.
+  facts[81]=facts[22];facts[83]=facts[15];facts[84]=facts[32];facts[85]=recent.length>=10&&recentAcc<0.4;facts[86]=facts[52];facts[87]=facts[43];facts[88]=facts[67]&&new Set(done.map(p=>p.createdAt.toISOString().slice(0,7))).size>=3;facts[89]=facts[15];
   const seed = Array.from(userId + day).reduce(
       (s, c) => s + c.charCodeAt(0),
       0

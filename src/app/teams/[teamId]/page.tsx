@@ -1,3 +1,4 @@
+import {DistinctionArt} from "@/components/DistinctionArt";
 import {SquadParticipation} from "@/components/SquadParticipation";
 import {publicUsername} from "@/lib/usernames";
 import {ExperienceEmpty} from "@/components/ExperienceEmpty";
@@ -223,8 +224,8 @@ export default async function HQ({
                 <UIIcon name={icon} className="h-7 w-7" />
               </span>
               <div>
-                <p className="ux-kicker text-accent">Your squad</p>
-                <h1 className="mt-2 break-words text-xl">{d.team.name}.</h1>
+                <p className="ux-kicker text-accent">{d.team.name}</p>
+                <h1 className="mt-2 break-words text-4xl">Squad HQ.</h1>
                 <p className="ux-sub mt-1">
                   {d.members.length} members · {season}
                 </p>
@@ -233,11 +234,11 @@ export default async function HQ({
             <hr className="ux-divider" />
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="ux-kicker text-paper/70">League standing</p>
+                <p className="ux-kicker text-paper/70">Division rank</p>
                 <p className="ux-number mt-3 text-accent">#{standing}</p>
               </div>
               <div>
-                <p className="ux-kicker text-paper/70">Squad Edge</p>
+                <p className="ux-kicker text-paper/70">Season Edge</p>
                 <p className="ux-number mt-3">{formatEdge(d.edge)}</p>
                 <p className="ux-sub mt-3">This season</p>
               </div>
@@ -261,9 +262,9 @@ export default async function HQ({
       {view === "home" && (
         <>
           <div className="mt-4 flex items-center justify-between">
-            <h2 className="text-lg">The lineup.</h2>
+            <h2 className="text-lg">Today’s lineup.</h2>
             <p className="ux-sub">
-              {finished}/{d.team.size} finished
+              {finished}/{d.team.size} complete
             </p>
           </div>
           <div
@@ -320,16 +321,15 @@ export default async function HQ({
               .filter((p) => p.id !== u?.id)
               .slice(0, 1)
               .map((p) => (
-                <div className="ux-panel mt-3" key={p.id}>
+                <div className="squad-missing mt-3" key={p.id}>
                   <div className="mb-3 flex gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eee]">
                       <UIIcon name="clock" className="h-6 w-6 text-muted" />
                     </span>
                     <div>
-                      <h2 className="text-lg">Missing in action.</h2>
+                      <p className="ux-kicker">MISSING IN ACTION</p><h2 className="text-3xl mt-3">{finished===d.team.size-1?"Hostage situation.":"The squad is waiting."}</h2>
                       <p className="ux-sub mt-2">
-                        {p.username ?? "Your teammate"} has yet to bless us with
-                        their wisdom today.
+                        {finished} teammates finished. {p.username ?? "Your teammate"} still has calls to make.
                       </p>
                     </div>
                   </div>
@@ -467,11 +467,7 @@ export default async function HQ({
                         earned ? "text-accent" : "text-[#ccc]"
                       }`}
                     >
-                      <UIIcon name="shield" className="h-full w-full" />
-                      <UIIcon
-                        name={earned ? "check" : "lock"}
-                        className="absolute left-4 top-4 h-6 w-6"
-                      />
+                      <DistinctionArt achievementKey={key} className="h-full w-full"/>
                     </span>
                     <h3 className="mt-3 text-base !font-bold">{title}</h3>
                     <p className="mt-3 text-xs opacity-70">{desc}</p>
