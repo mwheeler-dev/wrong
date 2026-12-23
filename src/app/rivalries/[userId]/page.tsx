@@ -354,7 +354,7 @@ export default async function Rivalry({
       {tab === "series" && (
         <div className="mt-4">
           {d.series.map((s) => (
-            <div key={s.id} className="ux-dark mb-3">
+            <div id={`series-${s.id}`} key={s.id} className="ux-dark mb-3 scroll-mt-24">
               <p className="ux-kicker text-accent">
                 {s.record.complete
                   ? "Completed series"

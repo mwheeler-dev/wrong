@@ -83,7 +83,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       player.userId,
       `resolved:${id}:${player.userId}`,
       `Reality has spoken. · Your call just resolved. The receipts are in.`,
-      "/dashboard/resolved"
+      `/dashboard/resolved?question=${encodeURIComponent(id)}`
     );
   // Invalidate the pages that read prediction state so the user sees the
   // newly-scored row without a manual reload. Previously this was missing

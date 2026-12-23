@@ -259,7 +259,7 @@ export async function POST(req: Request) {
         invite!.ownerId,
         `friend:${me}:${Date.now()}`,
         `@${user.username ?? "A player"} sent a friend request.`,
-        "/friends"
+        "/friends?tab=requests"
       );
       return NextResponse.json({ path: "/friends" });
     }
@@ -422,7 +422,7 @@ export async function POST(req: Request) {
         to!.ownerId,
         `team-series:${s.id}`,
         `${from!.name} challenged your team.`,
-        `/teams/${to!.id}`
+        `/teams/${to!.id}?view=series#series-${s.id}`
       );
       return NextResponse.json({ ok: true });
     }
@@ -494,7 +494,7 @@ export async function POST(req: Request) {
         target,
         `friend:${me}:${Date.now()}`,
         `@${user.username ?? "A player"} wants to be friends.`,
-        "/friends"
+        "/friends?tab=requests"
       );
       return NextResponse.json({ ok: true });
     }
@@ -559,7 +559,7 @@ export async function POST(req: Request) {
         `You’ve been called out. · @${
           user.username ?? "A friend"
         } thinks they know better than you. Care to disagree?`,
-        `/challenges`
+        `/challenges#challenge-${c.id}`
       );
       return NextResponse.json({ ok: true });
     }
@@ -591,7 +591,7 @@ export async function POST(req: Request) {
             ? body.category
             : null;
       if (![3, 7, 15].includes(bestOf)) fail("Choose best of 3, 7, or 15.");
-      await prisma.$transaction(
+      const createdSeries = await prisma.$transaction(
         async (tx) => {
           const active = await tx.rivalrySeries.count({
             where: {
@@ -621,7 +621,7 @@ export async function POST(req: Request) {
         target,
         `series:${me}:${Date.now()}`,
         `@${user.username ?? "A friend"} invited you to a series.`,
-        `/rivalries/${me}`
+        `/rivalries/${me}?tab=series#series-${createdSeries.id}`
       );
       return NextResponse.json({ ok: true });
     }

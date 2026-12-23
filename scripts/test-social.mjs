@@ -31,6 +31,9 @@ const env = {
   AUTH_SECRET: "isolated-test-secret-only-not-production",
   ADMIN_EMAIL: "qa_admin@example.test",
   PORT: "3100",
+  WRONG_PUSH_ENABLED: "true",
+  FIREBASE_SERVICE_ACCOUNT_JSON: "{}", // injected transport only; no external delivery
+
 };
 const children = [];
 function run(cmd, args) {
@@ -640,6 +643,23 @@ try {
     await studio.getByRole('button',{name:'Close preview',exact:true}).click();
     await evidencePage.goto('http://127.0.0.1:3100/distinctions');
     for(let tier=0;tier<6;tier++){await evidencePage.getByLabel('Competitive distinction',{exact:true}).selectOption(String(tier));await evidencePage.getByRole('button',{name:'Preview ceremony',exact:true}).click();const ceremony=evidencePage.getByRole('dialog');ok(await ceremony.getByText('Ceremony preview. No distinction awarded.',{exact:true}).isVisible());ok(await ceremony.evaluate((el,t)=>el.classList.contains('ceremony-'+t),tier));await capture(evidencePage,{path:'.qa/promotion-'+tier+'.png',fullPage:true,animations:'disabled',timeout:60000});await ceremony.getByRole('button',{name:'Continue',exact:true}).click();}
+    // WG15 inbox ownership, auth return, settings and device registration.
+    await evidencePage.goto('http://127.0.0.1:3100/notifications');
+    await evidencePage.getByRole('heading',{name:'Inbox.',exact:true}).waitFor();
+    await capture(evidencePage,{path:'.qa/inbox-empty.png',fullPage:true,animations:'disabled'});
+    const noticeQuestion=await prisma.prediction.findFirstOrThrow({where:{userId:identityUser.id},select:{questionId:true}});
+    const notice=await prisma.socialNotification.create({data:{userId:identityUser.id,key:'resolved:'+noticeQuestion.questionId+':'+identityUser.id,title:'Reality has spoken. · Your call just resolved. The receipts are in.',href:'/dashboard/resolved'}});
+    await evidencePage.reload();await evidencePage.getByRole('link',{name:'View results: Reality has spoken.',exact:true}).waitFor();
+    await capture(evidencePage,{path:'.qa/inbox-populated.png',fullPage:true,animations:'disabled'});
+    await evidencePage.getByRole('link',{name:'View results: Reality has spoken.',exact:true}).click();ok(evidencePage.url().includes('/dashboard/resolved?question='+noticeQuestion.questionId));ok(!!(await prisma.socialNotification.findUniqueOrThrow({where:{id:notice.id}})).readAt);
+    const withoutAuth=await fetch('http://127.0.0.1:3100/notifications/'+notice.id,{redirect:'manual'});ok(withoutAuth.status===303);ok(withoutAuth.headers.get('location').includes('/login?next='));
+    const forbiddenNotice=await fetch('http://127.0.0.1:3100/notifications/'+notice.id,{headers:{cookie:cookies[1]},redirect:'manual'});ok(forbiddenNotice.status===404);
+    const registerBody={token:'QA_ONLY_'+'a'.repeat(100)};
+    const postDevice=await fetch('http://127.0.0.1:3100/api/notifications/devices',{method:'POST',headers:{cookie:await cookie(identityUser),'Content-Type':'application/json'},body:JSON.stringify(registerBody)});ok(postDevice.status===200);
+    const crossDevice=await fetch('http://127.0.0.1:3100/api/notifications/devices',{method:'POST',headers:{cookie:await cookie(identityUser),'Content-Type':'application/json',Origin:'https://evil.test'},body:JSON.stringify(registerBody)});ok(crossDevice.status===403);
+    const foreignDelete=await fetch('http://127.0.0.1:3100/api/notifications/devices',{method:'DELETE',headers:{cookie:cookies[1],'Content-Type':'application/json'},body:JSON.stringify(registerBody)});ok(foreignDelete.status===200);ok((await prisma.pushDevice.findUniqueOrThrow({where:{token:registerBody.token}})).enabled);
+    const settingsResponse=await fetch('http://127.0.0.1:3100/api/notifications/settings',{method:'PATCH',headers:{cookie:await cookie(identityUser),'Content-Type':'application/json'},body:JSON.stringify({push:false,categories:['results']})});ok(settingsResponse.status===200);
+    ok((await prisma.notificationSettings.findUniqueOrThrow({where:{userId:identityUser.id}})).push===false);
     // Five-player Squad HQ: complete and partial states use real fixture participation.
     const squadUsers=await Promise.all(Array.from({length:5},(_,i)=>prisma.user.create({data:{username:`qa_squad_${i}`,name:`PRIVATE QA SQUAD ${i}`,email:`squad${i}@example.test`,passwordHash:'unused',timezone:'America/New_York',playIntroStartedAt:new Date()}})));
     const squadSeason=new Date().toISOString().slice(0,7);
@@ -675,6 +695,7 @@ try {
     await evidenceContext.close();assert.deepEqual(errors,[],'Identity, recap and exports must not raise browser exceptions');
     await browser.close();
   }
+  await run("node",["--import","tsx","scripts/test-notification-delivery.ts"]);
   writeFileSync(".qa/integration.log", `PASS ${checks} integration checks\n`);
   console.log("PASS", checks, "integration checks");
   writeFileSync(".qa/app.log", appLog);

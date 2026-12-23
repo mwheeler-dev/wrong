@@ -1,0 +1,82 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> wrong@0.1.0 test
+> node --import tsx --test tests/*.test.ts
+
+✔ AI checks accept sourced final YES/NO and skip unsettled or unverified outcomes (20.137056ms)
+✔ bulk checks isolate errors, process every item and bound concurrent work (6.722203ms)
+✔ stopping bulk work preserves completed results and does not start the remaining questions (7.04518ms)
+✔ outcome research uses the saved criteria and fails safely without authoritative evidence (51.219728ms)
+✔ admin generation accepts Railway's external origin and rejects other sites (17.764024ms)
+✔ generation accepts only integer batches from 1 through 20 and known categories (1.3344ms)
+✔ drafts require usable form fields, safe source URLs and future answer windows (1.560022ms)
+✔ archive always queries only resolved records with server-side filters (1.380168ms)
+✔ malformed archive query values cannot remove the status constraint or break pagination (0.294314ms)
+✔ OpenAI call requires live research and returns validated drafts without database writes (45.697378ms)
+✔ one invalid draft leaves nine valid drafts available, including drafts after the failure (0.997793ms)
+✔ draft creation retains uncited background sources for review instead of requiring an outcome verdict (0.193586ms)
+✔ movement compares resolved scores at yesterday close and leaves new entrants unknown (9.163928ms)
+✔ tied scores share a rank and commentary does not invent an advantage (8.817376ms)
+✔ negative leaders still produce the actual signed-score gap (91.949446ms)
+✔ participation uses the existing ten-call local-day threshold (65.080314ms)
+✔ 64% accuracy at 80% confidence is overconfidence, independent of chance (3.177811ms)
+✔ all four confidence levels are retained without manufacturing 90% evidence (1.702583ms)
+✔ sweet spot measures absolute calibration gap and requires ten calls (5.826701ms)
+✔ structured reasoning and category insights require sufficient evidence per group (0.878627ms)
+✔ client automatically retries recoverable errors and respects non-retryable failures (1098.030817ms)
+[card-ai-upstream] {"status":429,"requestId":null}
+[card-ai-attempt] {"attempt":0,"accepted":0,"reason":"AI usage limit reached. Wait a moment and retry."}
+[card-ai-upstream] {"status":429,"requestId":null}
+[card-ai-attempt] {"attempt":1,"accepted":0,"reason":"AI usage limit reached. Wait a moment and retry."}
+[card-ai-upstream] {"status":429,"requestId":null}
+[card-ai-attempt] {"attempt":2,"accepted":0,"reason":"AI usage limit reached. Wait a moment and retry."}
+[card-ai-rejected] {"attempt":0,"accepted":0,"excluded":1,"reason":"AI repeated a prediction."}
+✔ AI decks contain seven editable standalone slides and survive persistence validation (76.759082ms)
+✔ blank slots are not falsely marked as duplicates (2.468284ms)
+✔ malformed AI output and repeated predictions are rejected (1.236565ms)
+✔ generation uses standalone copy without database or live-question inputs (31.210904ms)
+✔ duplicate repair preserves four good cards and requests only the missing prediction (37.227204ms)
+✔ custom palette and slide formatting survive server validation (40.41162ms)
+✔ twenty mixed decks receive 100 distinct positive subject/angle assignments (34.22006ms)
+✔ a focused category also gets distinct assignments across a 20-deck run (266.971053ms)
+✔ weekly defaults and deterministic exports (22.797133ms)
+✔ ZIP can be read by standard tools (35.111511ms)
+✔ notification links stay within Wrong and preserve exact target (30.065292ms)
+✔ notification copy distinguishes permanent promotion, series result and authored nudge (1.840296ms)
+✔ relative notification timestamps handle current, old and future events (2.44574ms)
+✔ browser share cancellation is recoverable (598.213381ms)
+✔ the introduction is required until a player starts today's game (191.902878ms)
+✔ the introduction resets at the player's midnight, not UTC midnight (11.286803ms)
+✔ a daylight-saving reset follows the 25-hour local day rather than a rolling 24 hours (9.943048ms)
+✔ usernames normalize case; reject short, oversized, non-ASCII and unsafe handles (2.2351ms)
+✔ permanent streak awards use completed local days across DST, gaps and unsorted predictions (44.755004ms)
+✔ category leadership requires positive Edge, enough history, and allows ties (0.376917ms)
+✔ username cooldown is 72 elapsed hours, including across daylight saving changes (0.714696ms)
+✔ mixed runs prioritize socially relevant topics and preserve explicit category requests (2.765392ms)
+✔ replacement plans fill missing slots rather than restarting or repeating successful slots (0.276077ms)
+✔ aliases and recent topic saturation block rewrites about World Series, Trump and NASA (3.697137ms)
+✔ new topics survive while repeated people, events and source stories are rejected individually (0.782174ms)
+✔ explicit subject requests can share an artist but still require different events (0.289047ms)
+✔ batch planning metadata is bounded and rejects invalid exclusion payloads (0.584753ms)
+✔ a focused topic is not forced into unrelated categories (0.194016ms)
+✔ the reported specialist cards fail while a direct vaccine rollout question passes (2.255279ms)
+✔ artist, album and tour labels cannot hide repeated Taylor Swift stories (7.32254ms)
+✔ the repetition check catches other artists and does not treat shared dates as subjects (1.932142ms)
+✔ saved artist repetition is checked beyond the last 40 records (1.504701ms)
+✔ generation keeps a direct vaccine draft with exact resolution rules and replaces specialist wording (35.791692ms)
+✔ pair key is symmetric; redirects reject protocol-relative and backslash paths (4.284415ms)
+✔ matchups only include shared questions; unsettled calls cannot count as wins (1.149457ms)
+✔ series uses resolution order and draws do not advance wins or duplicate scores (0.79984ms)
+✔ prestige gates protect tiny samples, population, calibration and breadth; ties share rank (0.52135ms)
+✔ native editorial registry retains all 60 concepts plus 20 additions and five unique authored variants (0.808414ms)
+✔ monthly attribution uses UTC across year boundaries (1.59867ms)
+✔ every teasing scenario requires consent and every absent event remains ineligible (6.988857ms)
+✔ cache repair retains active old timers and never renews a presented card's expiry (23.442282ms)
+ℹ tests 62
+ℹ suites 0
+ℹ pass 62
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10159.281851

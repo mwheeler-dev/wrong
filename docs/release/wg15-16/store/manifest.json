@@ -1,0 +1,102 @@
+[
+  {
+    "file": "01-daily.png",
+    "title": "Reality keeps score.",
+    "subtitle": "Your judgment. Your confidence. Your call.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Reality keeps score. Your judgment. Your confidence. Your call."
+  },
+  {
+    "file": "02-gameplay.png",
+    "title": "Put it on the record.",
+    "subtitle": "YES or NO. Choose your confidence. Lock it in.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/play/round",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Put it on the record. YES or NO. Choose your confidence. Lock it in."
+  },
+  {
+    "file": "03-boards.png",
+    "title": "Who’s got the Edge?",
+    "subtitle": "Compete for the lead. Keep the receipts.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/leaderboards",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Who’s got the Edge? Compete for the lead. Keep the receipts."
+  },
+  {
+    "file": "04-edge-race.png",
+    "title": "Watch the lead change.",
+    "subtitle": "Follow the Edge Race. Every settled call counts.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/leaderboards?view=race",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Watch the lead change. Follow the Edge Race. Every settled call counts."
+  },
+  {
+    "file": "05-friends.png",
+    "title": "Settle the argument.",
+    "subtitle": "Find your people. Challenge their judgment.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/friends",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Settle the argument. Find your people. Challenge their judgment."
+  },
+  {
+    "file": "06-rivalries.png",
+    "title": "Unfinished business.",
+    "subtitle": "Build a rivalry with a record that remembers.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/rivalries/cmy0d93850001wnngkvmjjean",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Unfinished business. Build a rivalry with a record that remembers."
+  },
+  {
+    "file": "07-squads.png",
+    "title": "Assemble.",
+    "subtitle": "One squad. A shared competitive record.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/teams/cmy0dbzae0088wnngzo83rwt6",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Assemble. One squad. A shared competitive record."
+  },
+  {
+    "file": "08-calibration.png",
+    "title": "How well do you know yourself?",
+    "subtitle": "See where confidence matches reality.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/dashboard/calibration",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "How well do you know yourself? See where confidence matches reality."
+  },
+  {
+    "file": "09-distinctions.png",
+    "title": "Earn your reputation.",
+    "subtitle": "Six competitive distinctions. A record worth building.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/distinctions",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Earn your reputation. Six competitive distinctions. A record worth building."
+  },
+  {
+    "file": "10-share-studio.png",
+    "title": "Send the receipts.",
+    "subtitle": "Share Studio. Your week in judgment.",
+    "width": 1080,
+    "height": 1920,
+    "route": "/recap",
+    "source": "Actual rendered disposable QA interface",
+    "alt": "Send the receipts. Share Studio. Your week in judgment."
+  }
+]

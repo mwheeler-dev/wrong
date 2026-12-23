@@ -1,79 +1,16 @@
-import {ExperienceEmpty} from "@/components/ExperienceEmpty";
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/session";
-import { Action } from "@/components/SocialActions";
-import { UIIcon, type IconName } from "@/components/ApprovedUI";
-export const dynamic = "force-dynamic";
-export default async function Notifications() {
-  const u = await getCurrentUser();
-  if (!u) redirect("/login?next=/notifications");
-  const rows = await prisma.socialNotification.findMany({
-    where: { userId: u.id },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
-  return (
-    <div className="approved-ux ux-screen">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="ux-title !mb-0">Your notifications.</h1>
-        <Action action="read">Mark all read</Action>
-      </div>
-      <div className="mt-4 space-y-2 rounded-2xl bg-[#eee] p-3">
-        {rows.map((r) => {
-          const icon: IconName = r.key.startsWith("challenge:")
-            ? "swords"
-            : r.key.startsWith("nudge:")
-            ? "users"
-            : r.key.startsWith("rank:")
-            ? "crown"
-            : r.key.startsWith("resolved:")
-            ? "target"
-            : "bell";
-          const [title, ...context] = r.title.split(" · ");
-          return (
-            <Link
-              key={r.id}
-              href={r.href}
-              className={`block rounded-2xl bg-white p-3 ${
-                !r.readAt ? "ring-1 ring-accent" : ""
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink text-base font-extrabold text-accent">
-                  W.
-                </span>
-                <p className="flex-1 text-xs font-bold">Wrong.</p>
-                <time className="text-[11px] text-[#999]">
-                  {r.createdAt.toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    timeZone: "UTC",
-                  })}
-                </time>
-              </div>
-              <div className="mt-3 flex items-start gap-2">
-                <UIIcon
-                  name={icon}
-                  className="h-5 w-5 shrink-0 text-[#85af00]"
-                />
-                <div>
-                  <p className="font-semibold">{title}</p>
-                  {context.length > 0 && (
-                    <p className="mt-2 text-xs text-muted">
-                      {context.join(" · ")}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </Link>
-          );
-        })}
-        {!rows.length && (
-          <ExperienceEmpty kind="notifications"/>
-        )}
-      </div>
-    </div>
-  );
+import {ExperienceEmpty} from '@/components/ExperienceEmpty';
+import Link from 'next/link';
+import {redirect} from 'next/navigation';
+import {prisma} from '@/lib/prisma';
+import {getCurrentUser} from '@/lib/session';
+import {Action} from '@/components/SocialActions';
+import {UIIcon,type IconName} from '@/components/ApprovedUI';
+import {notificationContent,relativeTime} from '@/lib/notifications/content';
+import {NotificationControls} from '@/components/NotificationControls';
+export const dynamic='force-dynamic';
+export default async function Notifications(){
+ const u=await getCurrentUser();if(!u)redirect('/login?next=/notifications');
+ const rows=await prisma.socialNotification.findMany({where:{userId:u.id},orderBy:{createdAt:'desc'},take:100});
+ const icons:Record<string,IconName>={challenge:'swords',squad:'bell',results:'target',achievement:'crown',social:'users',weekly:'chart',streak:'flame'};
+ return <div className="approved-ux ux-screen"><section className="notification-inbox"><header><h1>Inbox.</h1>{rows.some(r=>!r.readAt)&&<Action action="read" buttonClass="min-h-11 rounded-full bg-[#303030] px-4 py-2 text-paper text-sm">Mark all read</Action>}</header>{rows.map(r=>{const copy=notificationContent(r.key,r.title);return <article key={r.id} className={`inbox-event ${r.readAt?'is-read':'is-unread'}`}><span className="inbox-icon"><UIIcon name={icons[copy.category]}/></span><div><div className="inbox-title"><h2>{copy.title}</h2><time dateTime={r.createdAt.toISOString()} title={r.createdAt.toISOString()}>{relativeTime(r.createdAt)}</time></div>{copy.body&&<p>{copy.body}</p>}<Link href={'/notifications/'+r.id} aria-label={copy.action+': '+copy.title}>{copy.action}</Link>{!r.readAt&&<span className="sr-only">Unread</span>}</div></article>})}{!rows.length&&<ExperienceEmpty kind="notifications"/>}</section><NotificationControls/></div>;
 }

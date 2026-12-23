@@ -613,7 +613,7 @@ export default async function HQ({
         <section className="mt-4">
           <h2 className="text-2xl">Team series challenges</h2>
           {series.map((s) => (
-            <div className="ux-dark mt-3" key={s.id}>
+            <div id={`series-${s.id}`} className="ux-dark mt-3 scroll-mt-24" key={s.id}>
               <p className="ux-kicker text-accent">
                 {s.record.complete
                   ? "Completed"

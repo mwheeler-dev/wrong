@@ -14,3 +14,9 @@ out/
 *.tsbuildinfo
 playwright-report/
 test-results/
+
+# Firebase runtime/build configuration and private signing material
+android/app/google-services.json
+**/*service-account*.json
+**/keystore.properties
+**/*.jks

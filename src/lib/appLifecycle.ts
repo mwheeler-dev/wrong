@@ -7,6 +7,7 @@
 // timer already enforces — this file extends it to the Android shell.
 
 import { isNative } from "./native";
+import {nativeDestination} from "./notifications/destination";
 
 type Unsubscribe = () => void;
 
@@ -37,16 +38,7 @@ export async function initAppLifecycle(): Promise<Unsubscribe> {
 
     handles.push(
       await App.addListener("appUrlOpen", ({ url }) => {
-        try {
-          const target = new URL(url);
-          if (
-            target.protocol === "https:" &&
-            ["www.wrong-app.com", "wrong-app.com"].includes(target.hostname)
-          )
-            window.location.assign(
-              target.pathname + target.search + target.hash
-            );
-        } catch {}
+        const destination=nativeDestination(url);if(destination)window.location.assign(destination);
       })
     );
     handles.push(
@@ -61,6 +53,8 @@ export async function initAppLifecycle(): Promise<Unsubscribe> {
   } catch (err) {
     console.warn("[lifecycle] listener attach failed", err);
   }
+
+  try {const launch=await App.getLaunchUrl();const destination=nativeDestination(launch?.url);if(destination&&destination!==window.location.pathname+window.location.search+window.location.hash)window.location.assign(destination);}catch{}
 
   return () => {
     for (const h of handles) {

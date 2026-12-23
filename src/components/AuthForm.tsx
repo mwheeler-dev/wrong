@@ -25,7 +25,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const isSignup = mode === "signup";
   const title = isSignup ? "Make your account." : "Welcome back.";
   const cta = isSignup ? "Create account" : "Sign in";
-  const altHref = isSignup ? "/login" : "/signup";
+  const altHref = (isSignup ? "/login" : "/signup")+(next?"?next="+encodeURIComponent(next):"");
   const altLabel = isSignup ? "I have an account" : "Make an account";
 
   // For signup, the submit button stays disabled until the user agrees to
@@ -68,6 +68,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setLoading(false);
         return;
       }
+      window.dispatchEvent(new Event("wrong-authenticated"));
       router.push(
         safeReturn(new URLSearchParams(window.location.search).get("next"))
       );

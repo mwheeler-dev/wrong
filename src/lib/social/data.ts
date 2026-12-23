@@ -1,4 +1,5 @@
-import {authoredCopy} from "./personality";
+import {notify} from "@/lib/notifications/enqueue";
+export {notify} from "@/lib/notifications/enqueue";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { computeStreak } from "@/lib/streaks";
@@ -48,22 +49,6 @@ export async function friendIds(id: string) {
   return rows
     .map((r) => (r.a === id ? r.b : r.a))
     .filter((other) => !blocked.has(other));
-}
-export async function notify(
-  userId: string,
-  key: string,
-  title: string,
-  href: string
-) {
-  const pref = await prisma.socialPreference.findUnique({ where: { userId } });
-  if (pref?.notifications === false) return;
-  const copy=key.startsWith('challenge:')?authoredCopy('Called Out',key):key.startsWith('rank:')?authoredCopy('Promotion Notice',key):key.startsWith('resolved:')?authoredCopy('Resolved Notice',key):'';
-  if(copy)title+=' · '+copy;
-  await prisma.socialNotification.upsert({
-    where: { key },
-    create: { userId, key, title, href },
-    update: {},
-  });
 }
 const rankPopulation = cache(async () => {
   const calls = await prisma.prediction.findMany({
@@ -447,7 +432,7 @@ export async function syncIdentity(id: string) {
       id,
       `rank:${id}:${season}:${p.rank}`,
       `You’ve been promoted. · ${p.rankTitle}. Apparently, you’ve been paying attention.`,
-      "/dashboard"
+      "/dashboard#distinctions"
     );
   return p;
 }

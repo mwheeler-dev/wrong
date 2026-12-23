@@ -7,16 +7,16 @@ import { readReasoning } from "@/lib/reasoning";
 
 export const dynamic = "force-dynamic";
 
-export default async function ResolvedHistoryPage() {
+export default async function ResolvedHistoryPage({searchParams}:{searchParams:{question?:string}}) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next="+encodeURIComponent("/dashboard/resolved"+(searchParams.question?"?question="+encodeURIComponent(searchParams.question):"")));
 
   // Server-rendered list — heavy lifting (search/filter) happens client-side
   // so the user can flip filters without round-trips. We fetch up to 2000
   // rows (generous ceiling for a power user); beyond that we'd want
   // pagination, but it's not needed for the launch population.
   const rows = await prisma.prediction.findMany({
-    where: { userId: user.id, score: { not: null } },
+    where: { userId: user.id, score: { not: null }, ...(searchParams.question?{questionId:searchParams.question}:{}) },
     orderBy: { resolvedAt: "desc" },
     take: 2000,
     include: {
