@@ -13,7 +13,7 @@ permissions:
 jobs:
   android-debug:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,10 +33,27 @@ jobs:
       - run: mkdir -p android/app/src/main/assets && npx cap sync android
       - run: bash gradlew :app:assembleDebug :app:lintDebug --no-daemon
         working-directory: android
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: android
+          script: |
+            result=0
+            bash gradlew :app:connectedDebugAndroidTest --no-daemon || result=$?
+            adb shell uiautomator dump /sdcard/wrong-ui.xml || true
+            adb pull /sdcard/wrong-ui.xml app/build/reports/wrong-ui.xml || true
+            exit $result
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: wrong-android-preview-debug
           path: |
             android/app/build/outputs/apk/debug/*.apk
-            android/app/build/reports/lint-results-debug.html
+            android/app/build/reports/**
+            android/app/build/outputs/androidTest-results/**
           if-no-files-found: error

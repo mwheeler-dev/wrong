@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import {authoredCopy} from "@/lib/social/personality";
 import type { CalibrationRow } from "@/lib/calibration";
 import {
   calibrationStatement,
@@ -227,8 +228,8 @@ export function Calibration({
                 username={username}
                 punchline={
                   insights.biggest.gap! < 0
-                    ? "Confidence met the receipts."
-                    : "You may have undersold that one."
+                    ? authoredCopy("Overconfidence Remark",`${insights.biggest.level}:${insights.biggest.total}`)
+                    : authoredCopy("Underconfidence Remark",`${insights.biggest.level}:${insights.biggest.total}`)
                 }
               />
             </article>

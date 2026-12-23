@@ -126,6 +126,7 @@ export async function AroundYou({ userId }: { userId: string }) {
     where: {
       userId,
       isPromotion: true,
+      rank: {gt:0},
       createdAt: { gte: new Date(Date.now() - 7 * 86400000) },
     },
     orderBy: { createdAt: "desc" },

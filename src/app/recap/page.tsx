@@ -86,7 +86,8 @@ export default async function Recap() {
             ? "The comeback has next week booked."
             : "Reality called it even.",
     },
-    {
+  ];
+  const accuracySlide:ShowdownSlide={
       title: "The receipts are in.",
       metric: `${accuracy}%`,
       context: `${own.filter((p) => p.score! > 0).length} correct from ${own.length} resolved calls.`,
@@ -94,8 +95,7 @@ export default async function Recap() {
         own.length < 10
           ? "Early evidence. Keep the sample size in mind."
           : "Every call. Every receipt.",
-    },
-  ];
+    };
   const intuition = own.filter((p) =>
     readReasoning(p.reflection?.reasoning).includes("intuition"),
   );
@@ -116,6 +116,7 @@ export default async function Recap() {
       context: "Confidence on your biggest-confidence miss this week.",
       punchline: "Confidence made its position clear. Reality disagreed.",
     });
+  slides.push(accuracySlide);
   if (days)
     slides.push({
       title: "You showed up.",
@@ -167,6 +168,7 @@ export default async function Recap() {
     where: {
       userId: user.id,
       isPromotion: true,
+      rank: {gt:0},
       createdAt: { gte: start, lt: end },
     },
     orderBy: { rank: "desc" },

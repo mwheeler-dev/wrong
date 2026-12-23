@@ -182,7 +182,7 @@ export function RecordShare(props: Props) {
               Story · 9:16
             </button>
           </div>
-          <SocialPoster
+          <div className="receipt-share-stage"><div className="receipt-share-award" aria-hidden="true"><strong>{metric}</strong><span>On the record.</span></div><SocialPoster
             ref={svg}
             title={
               hasRecords
@@ -213,6 +213,7 @@ export function RecordShare(props: Props) {
                 : undefined
             }
           />
+          </div>
           <div className="share-appearance">
             <span>Card appearance</span>
             <div>

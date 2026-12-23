@@ -46,7 +46,7 @@ public class WrongImageExportPlugin extends Plugin {
                 byte[] png = Base64.decode(call.getString("data"), Base64.DEFAULT);
                 output.write(png);
                 output.flush();
-                call.resolve(new JSObject().put("saved", true));
+                call.resolve(new JSObject().put("saved", true).put("uri", uri.toString()));
             } catch (Exception error) {
                 call.reject("Could not save image. Please try another destination.", error);
             }

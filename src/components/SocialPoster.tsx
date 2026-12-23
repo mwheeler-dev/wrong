@@ -41,9 +41,9 @@ export const SocialPoster = forwardRef<SVGSVGElement, PosterProps>(
     const title = wrap(p.title, 23),
       context = wrap(p.context, 36);
     const titleY = p.story ? 310 : 220,
-      metricY = titleY + title.length * 92 + 150;
+      metricY = titleY + title.length * 92 + (p.story ? 250 : 150);
     const metricSize = Math.min(
-      230,
+      p.story ? 300 : 230,
       900 / (Math.max(p.metric.length, 1) * 0.63),
     );
     const contextY = metricY + 85,

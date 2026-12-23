@@ -98,7 +98,12 @@ On Fire|This is getting serious.|The calendar has stopped looking surprised.|Con
 Round Complete|Your calls are locked. Reality gets the next word.|The daily argument is officially submitted.|You showed up. The outcomes get their turn next.|Every available call has your answer.|Today’s judgment is on record. Results come later.
 Confirmed Correct|Confidence. With supporting evidence.|The answer held up when reality arrived.|A correct call with a settled receipt.|The outcome agreed with your position.|Your side of the prediction has the evidence.
 Confirmed Miss|The record includes the misses.|Reality has submitted a correction.|This receipt belongs to the other answer.|The outcome disagreed. The record stays honest.|A miss is part of the evidence too.
-Rivalry Victory|The argument has a settled score.|Your Edge won this matchup.|A competitive result with a confirmed receipt.|The matchup landed on your side.|This round of the rivalry is yours.`;
+Rivalry Victory|The argument has a settled score.|Your Edge won this matchup.|A competitive result with a confirmed receipt.|The matchup landed on your side.|This round of the rivalry is yours.
+Promotion Notice|Reality recognizes the record.|Your competitive distinction has changed.|The new insignia belongs to your record.|Your judgment has earned a new introduction.|There is a new distinction to revisit.
+Resolved Notice|The receipts are in.|Confirmed outcomes are waiting in your record.|Reality has finished this part of the argument.|Your settled calls have new evidence.|The outcomes are ready to review.
+Overconfidence Remark|Confidence got ahead of the evidence.|The certainty was stronger than the hit rate.|Your confidence and accuracy have a gap to discuss.|The numbers have a different level of certainty.|The receipts came in below the confidence.
+Underconfidence Remark|You gave yourself too little credit.|The results cleared your stated confidence.|Your accuracy had more conviction than your confidence.|The receipts outperformed the expectation.|You may have undersold the judgment.
+Team Invitation|Your next lineup has an opening.|Someone wants your judgment on the team.|A shared emblem is waiting for your answer.|The roster has sent you an invitation.|Your next alliance has a place available.`;
 export const SCENARIOS = editorial.split("\n").map((line, index) => {
   const [name, ...variants] = line.split("|");
   return {

@@ -1,3 +1,4 @@
+import {authoredCopy} from "./personality";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { computeStreak } from "@/lib/streaks";
@@ -56,6 +57,8 @@ export async function notify(
 ) {
   const pref = await prisma.socialPreference.findUnique({ where: { userId } });
   if (pref?.notifications === false) return;
+  const copy=key.startsWith('challenge:')?authoredCopy('Called Out',key):key.startsWith('rank:')?authoredCopy('Promotion Notice',key):key.startsWith('resolved:')?authoredCopy('Resolved Notice',key):'';
+  if(copy)title+=' · '+copy;
   await prisma.socialNotification.upsert({
     where: { key },
     create: { userId, key, title, href },

@@ -635,7 +635,7 @@ try {
     await studio.getByLabel('Include my username').uncheck();ok(!(await studio.locator('svg.social-poster').textContent()).includes('qa_calibration'));
     await studio.getByLabel('Lime appearance',{exact:true}).click();ok(await studio.locator('svg.social-poster>rect').getAttribute('fill')==='#B8F000');
     ok(await studio.locator('svg.social-poster').evaluate(svg=>[...svg.querySelectorAll('text')].every(t=>{const b=t.getBBox();return b.x>=0&&b.x+b.width<=1080&&b.y>=0&&b.y+b.height<=1350;})));
-    const hiddenDownload=evidencePage.waitForEvent('download');await studio.getByRole('button',{name:'Save PNG',exact:true}).click();await(await hiddenDownload).saveAs('.qa/export-hidden-identity.png');
+    const [hiddenDownload]=await Promise.all([evidencePage.waitForEvent('download',{timeout:60000}),studio.getByRole('button',{name:'Save PNG',exact:true}).click()]);await hiddenDownload.saveAs('.qa/export-hidden-identity.png');
     await studio.getByRole('button',{name:'Story · 9:16',exact:true}).click();ok(await studio.locator('svg.social-poster').getAttribute('viewBox')==='0 0 1080 1920');await capture(evidencePage,{path:'.qa/share-studio.png',fullPage:true,animations:'disabled',timeout:60000});
     for(const [file,width,height] of [['export-feed.png',1080,1350],['export-story.png',1080,1920],['export-hidden-identity.png',1080,1350]]){const data=readFileSync('.qa/'+file);ok(data.readUInt32BE(16)===width&&data.readUInt32BE(20)===height);}
     await studio.getByRole('button',{name:'Close preview',exact:true}).click();
