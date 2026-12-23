@@ -1,7 +1,7 @@
-import {ResolutionCeremony} from "@/components/ResolutionCeremony";
-import {publicUsername} from "@/lib/usernames";
-import {ExperienceEmpty} from "@/components/ExperienceEmpty";
-import {participationHistory} from "@/lib/streaks";
+import { ResolutionCeremony } from "@/components/ResolutionCeremony";
+import { publicUsername } from "@/lib/usernames";
+import { ExperienceEmpty } from "@/components/ExperienceEmpty";
+import { participationHistory } from "@/lib/streaks";
 import Link from "next/link";
 import { CompetitiveRecord } from "@/components/CompetitiveRecord";
 import { Identity } from "@/components/Identity";
@@ -22,11 +22,9 @@ import {
 } from "@/lib/dates";
 import { computeStreak } from "@/lib/streaks";
 
-
 export const dynamic = "force-dynamic";
 
 const DASHBOARD_RESOLVED_PREVIEW = 5;
-
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -34,25 +32,25 @@ export default async function DashboardPage() {
   const timeZone = getUserTimezone(user);
 
   const predictions = await prisma.prediction.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
-      include: {
-        question: {
-          select: {
-            id: true,
-            text: true,
-            category: true,
-            status: true,
-            correctAnswer: true,
-            resolutionDate: true,
-          },
-        },
-        // Structured reasoning only; historical private notes stay in storage.
-        reflection: {
-          select: { reasoning: true },
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    include: {
+      question: {
+        select: {
+          id: true,
+          text: true,
+          category: true,
+          status: true,
+          correctAnswer: true,
+          resolutionDate: true,
         },
       },
-    });
+      // Structured reasoning only; historical private notes stay in storage.
+      reflection: {
+        select: { reasoning: true },
+      },
+    },
+  });
 
   const identity = await syncIdentity(user.id);
   const honors = await prisma.playerHonor.findMany({
@@ -78,7 +76,7 @@ export default async function DashboardPage() {
 
   const streakStats = computeStreak(
     predictions.map((p) => p.createdAt),
-    timeZone
+    timeZone,
   );
 
   // Pending → carousel items. Overdue = the question's resolution date is
@@ -92,22 +90,29 @@ export default async function DashboardPage() {
     confidence: p.confidence,
     resolvesLabel: `resolves ${formatShortDate(
       p.question.resolutionDate,
-      timeZone
+      timeZone,
     )}`,
     overdue: p.question.resolutionDate < now,
   }));
 
   const resolvedPreview = resolved.slice(0, DASHBOARD_RESOLVED_PREVIEW);
 
-  const aggregate=await prisma.prediction.groupBy({by:['userId'],where:{score:{not:null}},_sum:{score:true}});
-  const standing=resolved.length?1+aggregate.filter(r=>(r._sum.score??0)>allTimeScore).length:null;
+  const aggregate = await prisma.prediction.groupBy({
+    by: ["userId"],
+    where: { score: { not: null } },
+    _sum: { score: true },
+  });
+  const standing = resolved.length
+    ? 1 + aggregate.filter((r) => (r._sum.score ?? 0) > allTimeScore).length
+    : null;
   return (
     <div className="approved-ux ux-screen pb-12">
-
       {identity && (
         <Identity
           username={publicUsername(user)}
-          accuracy={accuracy} standing={standing} streak={streakStats.streak}
+          accuracy={accuracy}
+          standing={standing}
+          streak={streakStats.streak}
           rank={identity.rank}
           title={identity.rankTitle}
           edge={allTimeScore}
@@ -119,75 +124,107 @@ export default async function DashboardPage() {
           memberSince={user.createdAt.toISOString()}
         />
       )}
-      <CompetitiveRecord
-        userId={user.id}
-        username={publicUsername(user)}
-      />
-      <nav className="identity-destinations" aria-label="Your record"><Link href="/dashboard/thinking"><strong>Thinking Profile</strong><span>How you arrive at your calls.</span><b>›</b></Link><Link href="/dashboard/calibration"><strong>Calibration</strong><span>How well your confidence matches reality.</span><b>›</b></Link><Link href="/dashboard/resolved"><strong>Prediction Record</strong><span>Every call. Every receipt.</span><b>›</b></Link></nav>
-      <details className="identity-more"><summary>Participation and pending calls</summary><Streak stats={streakStats} history={participationHistory(predictions.map(p=>p.createdAt),timeZone)}/>
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between gap-3">
-          <div>
-            <h2 className="display text-2xl sm:text-3xl">Pending</h2>
-            <p className="text-sm text-muted">
-              Predictions waiting on reality.
-            </p>
+      <CompetitiveRecord userId={user.id} username={publicUsername(user)} />
+      <nav className="identity-destinations" aria-label="Your record">
+        <Link href="/dashboard/thinking">
+          <strong>Thinking Profile</strong>
+          <span>How you arrive at your calls.</span>
+          <b>›</b>
+        </Link>
+        <Link href="/dashboard/calibration">
+          <strong>Calibration</strong>
+          <span>How well your confidence matches reality.</span>
+          <b>›</b>
+        </Link>
+        <Link href="/dashboard/resolved">
+          <strong>Prediction Record</strong>
+          <span>Every call. Every receipt.</span>
+          <b>›</b>
+        </Link>
+      </nav>
+      <details className="identity-more">
+        <summary>Participation and pending calls</summary>
+        <Streak
+          stats={streakStats}
+          history={participationHistory(
+            predictions.map((p) => p.createdAt),
+            timeZone,
+          )}
+        />
+        <section className="mt-10">
+          <div className="flex items-baseline justify-between gap-3">
+            <div>
+              <h2 className="display text-2xl sm:text-3xl">Pending</h2>
+              <p className="text-sm text-muted">
+                Predictions waiting on reality.
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="mt-3">
-          <PendingCarousel items={pendingItems} />
-        </div>
-      </section>
+          <div className="mt-3">
+            <PendingCarousel items={pendingItems} />
+          </div>
+        </section>
 
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between gap-3">
-          <div>
-            <h2 className="display text-2xl sm:text-3xl">Resolved</h2>
-            <p className="text-sm text-muted">Reality has spoken.</p>
+        <section className="mt-10">
+          <div className="flex items-baseline justify-between gap-3">
+            <div>
+              <h2 className="display text-2xl sm:text-3xl">Resolved</h2>
+              <p className="text-sm text-muted">Reality has spoken.</p>
+            </div>
+            {resolved.length > DASHBOARD_RESOLVED_PREVIEW && (
+              <Link
+                href="/dashboard/resolved"
+                className="text-sm font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-ink/80"
+              >
+                View all ({resolved.length})
+              </Link>
+            )}
           </div>
-          {resolved.length > DASHBOARD_RESOLVED_PREVIEW && (
-            <Link
-              href="/dashboard/resolved"
-              className="text-sm font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-ink/80"
-            >
-              View all ({resolved.length})
-            </Link>
-          )}
-        </div>
-        <div className="mt-3 space-y-2">
-          <ResolutionCeremony username={publicUsername(user)} receipts={[...resolved].sort((a,b)=>+(b.resolvedAt??b.createdAt)-+(a.resolvedAt??a.createdAt)).slice(0,5).map(p=>({id:p.id,text:p.question.text,score:p.score!}))}/>
-          {resolved.length === 0 && (
-            <ExperienceEmpty kind="resolved"/>
-          )}
-          {resolvedPreview.map((p) => {
-            const positive = (p.score ?? 0) > 0;
-            return (
-              <div key={p.id} className="card">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="pill">{p.question.category}</span>
-                  <span
-                    className={`display text-2xl ${
-                      positive ? "text-good" : "text-bad"
-                    }`}
-                  >
-                    {positive ? "+" : ""}
-                    {p.score}
-                  </span>
+          <div className="mt-3 space-y-2">
+            <ResolutionCeremony
+              username={publicUsername(user)}
+              receipts={[...resolved]
+                .sort(
+                  (a, b) =>
+                    +(b.resolvedAt ?? b.createdAt) -
+                    +(a.resolvedAt ?? a.createdAt),
+                )
+                .slice(0, 5)
+                .map((p) => ({
+                  id: p.id,
+                  text: p.question.text,
+                  score: p.score!,
+                }))}
+            />
+            {resolved.length === 0 && <ExperienceEmpty kind="resolved" />}
+            {resolvedPreview.map((p) => {
+              const positive = (p.score ?? 0) > 0;
+              return (
+                <div key={p.id} className="card">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="pill">{p.question.category}</span>
+                    <span
+                      className={`display text-2xl ${
+                        positive ? "text-good" : "text-bad"
+                      }`}
+                    >
+                      {positive ? "+" : ""}
+                      {p.score}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-semibold">{p.question.text}</p>
+                  <p className="mt-1 text-sm text-muted">
+                    You said <strong className="text-ink">{p.answer}</strong> @{" "}
+                    {p.confidence}% · Reality said{" "}
+                    <strong className="text-ink">
+                      {p.question.correctAnswer}
+                    </strong>
+                  </p>
                 </div>
-                <p className="mt-2 font-semibold">{p.question.text}</p>
-                <p className="mt-1 text-sm text-muted">
-                  You said <strong className="text-ink">{p.answer}</strong> @{" "}
-                  {p.confidence}% · Reality said{" "}
-                  <strong className="text-ink">
-                    {p.question.correctAnswer}
-                  </strong>
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
+              );
+            })}
+          </div>
+        </section>
       </details>
     </div>
   );

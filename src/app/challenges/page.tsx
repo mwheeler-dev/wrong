@@ -87,7 +87,7 @@ export default async function Challenges({
             q = questions.find((q) => q.id === r.questionId),
             name = players.find((p) => p.id === id)?.username ?? "player";
           return (
-            <article className="ux-panel" key={r.id}>
+            <article id={`challenge-${r.id}`} className="ux-panel scroll-mt-24" key={r.id}>
               <div className="flex items-center gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-bold text-accent">
                   {name[0].toUpperCase()}

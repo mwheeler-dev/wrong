@@ -50,7 +50,7 @@ export function WeeklyShowdown({
       </div>
       <div
         ref={rail}
-        className="showdown-rail"
+        data-craft-carousel className="showdown-rail"
         onScroll={() => {
           const r = rail.current;
           if (r) {

@@ -1,6 +1,6 @@
-import {CeremonyPreview} from "@/components/CeremonyPreview";
+import { CeremonyPreview } from "@/components/CeremonyPreview";
 import Link from "next/link";
-import {DistinctionArt} from "@/components/DistinctionArt";
+import { DistinctionArt } from "@/components/DistinctionArt";
 import { RANKS } from "@/lib/social/rules";
 import { UIIcon, type IconName } from "@/components/ApprovedUI";
 const editions: [string, string, string, IconName][] = [
@@ -61,23 +61,29 @@ export default function Distinctions() {
         Your record earns your reputation. Current ranks remain visible; earned
         honors stay on your profile.
       </p>
-      <CeremonyPreview/>
+      <CeremonyPreview />
       <div className="distinction-gallery mt-4">
-        {RANKS.map((rank, tier) => {const i=5-tier;return (
-          <article key={rank}>
-            <DistinctionArt rank={5-i} className="text-accent"/>
-            <div>
-              <h2>{rank}</h2>
-              <details><summary>Eligibility</summary><p className="ux-sub mt-2">
-                {i === 5
-                  ? "The entry rank. Start your record with a call."
-                  : `Top ${
-                      [1, 5, 15, 30, 60][i]
-                    }% threshold, subject to population, sample, accuracy, breadth, and calibration gates.`}
-              </p></details>
-            </div>
-          </article>
-        );})}
+        {RANKS.map((rank, tier) => {
+          const i = 5 - tier;
+          return (
+            <article key={rank}>
+              <DistinctionArt rank={5 - i} className="text-accent" />
+              <div>
+                <h2>{rank}</h2>
+                <details>
+                  <summary>Eligibility</summary>
+                  <p className="ux-sub mt-2">
+                    {i === 5
+                      ? "The entry rank. Start your record with a call."
+                      : `Top ${
+                          [1, 5, 15, 30, 60][i]
+                        }% threshold, subject to population, sample, accuracy, breadth, and calibration gates.`}
+                  </p>
+                </details>
+              </div>
+            </article>
+          );
+        })}
       </div>
       <p className="mt-4 text-xs text-muted">
         Eligibility requires at least 20 resolved calls, 55% accuracy, three

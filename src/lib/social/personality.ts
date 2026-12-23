@@ -90,7 +90,15 @@ Democracy Has Failed|Everyone agreed. Nobody was right.|The group vote has lost 
 Rent Free|At least start charging rent.|The last five matchups have a familiar owner.|This rivalry has a recurring landlord.|The record keeps renewing the lease.|Another win. Same forwarding address.
 Generational Beef|The rivalry has developed a filing system.|Several seasons. Still no agreement.|The old argument has fresh receipts.|This matchup has a longer memory than the chat.|The disagreement survived another calendar page.
 Fraud Watch|The confidence and results need to talk.|Reality is checking the references.|The bold calls have attracted an audit.|The record has questions about the certainty.|The receipts are reviewing the résumé.
-Called Out|A friend thinks they know better than you.|A familiar opinion has issued a challenge.|Someone wants that disagreement on the record.|The invitation comes with something to prove.|Your friend has requested a competitive second opinion.`;
+Called Out|A friend thinks they know better than you.|A familiar opinion has issued a challenge.|Someone wants that disagreement on the record.|The invitation comes with something to prove.|Your friend has requested a competitive second opinion.
+Fresh Start|The comeback starts today.|A new streak needs one completed round.|The calendar has room for a return.|Today is a perfectly good opening argument.|Your next checkmark is still available.
+Sparked|A good thing has started.|One completed day deserves another.|The habit has its first receipts.|A small streak with somewhere to go.|The next round keeps it moving.
+Heating Up|Don’t ruin a good thing.|The calendar is developing a pattern.|Your attendance has become consistent.|Several days of putting judgment on record.|This streak has a little momentum.
+On Fire|This is getting serious.|The calendar has stopped looking surprised.|Consistency has a substantial paper trail.|A long run of showing up with opinions.|Your daily round has become an appointment.
+Round Complete|Your calls are locked. Reality gets the next word.|The daily argument is officially submitted.|You showed up. The outcomes get their turn next.|Every available call has your answer.|Today’s judgment is on record. Results come later.
+Confirmed Correct|Confidence. With supporting evidence.|The answer held up when reality arrived.|A correct call with a settled receipt.|The outcome agreed with your position.|Your side of the prediction has the evidence.
+Confirmed Miss|The record includes the misses.|Reality has submitted a correction.|This receipt belongs to the other answer.|The outcome disagreed. The record stays honest.|A miss is part of the evidence too.
+Rivalry Victory|The argument has a settled score.|Your Edge won this matchup.|A competitive result with a confirmed receipt.|The matchup landed on your side.|This round of the rivalry is yours.`;
 export const SCENARIOS = editorial.split("\n").map((line, index) => {
   const [name, ...variants] = line.split("|");
   return {
@@ -108,13 +116,13 @@ export function selectScenario(
   facts: ScenarioFacts,
   seed: number,
   allowTeasing: boolean,
-  recent: number[] = []
+  recent: number[] = [],
 ) {
   const eligible = SCENARIOS.filter(
     (s) =>
       facts[s.id] === true &&
       (!s.negative || allowTeasing) &&
-      !recent.includes(s.id)
+      !recent.includes(s.id),
   );
   if (!eligible.length) return null;
   const s = eligible[Math.abs(seed) % eligible.length];
@@ -128,9 +136,24 @@ export function selectScenario(
 }
 
 /** Event facts are explicit; absent evidence never qualifies a scenario. */
-export function momentCopy(kind:'challenge'|'waiting'|'intuition'|'rivalry',eventId:string,day:string){
- const id={challenge:90,waiting:82,intuition:84,rivalry:87}[kind];
- const seed=[...eventId+day].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,17);
- // Rivalry teasing is selected only by callers after checking their preferences.
- return selectScenario({[id]:true},seed,true)?.copy??'';
+export function momentCopy(
+  kind: "challenge" | "waiting" | "intuition" | "rivalry",
+  eventId: string,
+  day: string,
+  allowTeasing = false,
+) {
+  const id = { challenge: 90, waiting: 82, intuition: 84, rivalry: 87 }[kind];
+  const seed = [...(eventId + day)].reduce(
+    (n, c) => (n * 31 + c.charCodeAt(0)) >>> 0,
+    17,
+  );
+  // Rivalry teasing is selected only by callers after checking their preferences.
+  return selectScenario({ [id]: true }, seed, allowTeasing)?.copy ?? "";
+}
+
+export function authoredCopy(name:string,eventKey:string){
+ const scenario=SCENARIOS.find(s=>s.name===name&&!s.negative);
+ if(!scenario)return '';
+ const seed=[...eventKey].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,17);
+ return selectScenario({[scenario.id]:true},seed,false)?.copy??'';
 }

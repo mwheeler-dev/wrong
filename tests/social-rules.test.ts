@@ -76,3 +76,6 @@ test("monthly attribution uses UTC across year boundaries", () => {
   assert.equal(seasonKey(new Date("2027-01-01T00:00:00Z")), "2027-01");
   assert.equal(seasonKey(new Date("2026-12-31T23:59:59Z")), "2026-12");
 });
+test('every teasing scenario requires consent and every absent event remains ineligible',()=>{
+ for(const scenario of SCENARIOS){assert.equal(selectScenario({[scenario.id]:false},1,true),null);if(scenario.negative)assert.equal(selectScenario({[scenario.id]:true},1,false),null);}
+});

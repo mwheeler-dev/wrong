@@ -590,6 +590,7 @@ try {
     ok(await controls.getByRole('link',{name:'Privacy',exact:true}).isVisible());
     await controls.getByRole('button',{name:'Close menu',exact:true}).tap();
     await controls.goto('http://127.0.0.1:3100/dashboard/account');
+    await controls.getByRole('heading',{name:'Account',exact:true}).waitFor({state:'visible'});
     const arm=controls.getByRole('button',{name:'Hold to open deletion options',exact:true});
     await arm.focus();await arm.press('Enter');
     ok(await controls.getByRole('button',{name:'Confirm opening deletion options',exact:true}).isVisible());
@@ -646,6 +647,7 @@ try {
   console.log("PASS", checks, "integration checks");
   writeFileSync(".qa/app.log", appLog);
 } catch (e) {
+  if(browser)for(const context of browser.contexts())for(const page of context.pages()){if(!page.isClosed()){console.log('Failure context',page.url(),(await page.locator('body').innerText().catch(()=>'' )).slice(0,1800));await page.screenshot({path:'.qa/final-failure-'+Math.random().toString(36).slice(2,7)+'.png',fullPage:true,animations:'disabled',timeout:15000}).catch(()=>{});}}
   console.error(e);
   process.exitCode = 1;
 } finally {

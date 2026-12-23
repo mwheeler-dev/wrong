@@ -39,8 +39,7 @@ export const SocialPoster = forwardRef<SVGSVGElement, PosterProps>(
       fg = p.lime ? "#0A0A0A" : "#FAFAFA",
       accent = p.lime ? "#0A0A0A" : "#B8F000";
     const title = wrap(p.title, 23),
-      context = wrap(p.context, 36),
-      punch = wrap(p.punchline, 29);
+      context = wrap(p.context, 36);
     const titleY = p.story ? 310 : 220,
       metricY = titleY + title.length * 92 + 150;
     const metricSize = Math.min(
@@ -52,10 +51,11 @@ export const SocialPoster = forwardRef<SVGSVGElement, PosterProps>(
         p.story ? 1100 : 845,
         contextY + context.length * 45 + 48,
       );
-    const punchSize = Math.min(
-      50,
-      (h - dividerY - 270) / Math.max(punch.length, 1),
-    );
+    let punchSize=50,punch=wrap(p.punchline,29);
+    while(punchSize>14&&(punch.length*(punchSize+13)>h-dividerY-290)){
+      punchSize-=2;
+      punch=wrap(p.punchline,Math.floor(900/(punchSize*.61)));
+    }
     return (
       <svg
         ref={ref}

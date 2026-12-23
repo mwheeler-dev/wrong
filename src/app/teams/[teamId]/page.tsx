@@ -1,3 +1,4 @@
+import {readReasoning} from "@/lib/reasoning";
 import {DistinctionArt} from "@/components/DistinctionArt";
 import {SquadParticipation} from "@/components/SquadParticipation";
 import {publicUsername} from "@/lib/usernames";
@@ -130,6 +131,12 @@ export default async function HQ({
     url = (v: string) => `/teams/${d.team.id}?view=${v}&season=${season}`;
   const categoryStats = activity?.categories ?? [],
     ownCalls = d.eligible.filter((p) => p.userId === u?.id && p.score !== null);
+  const radarCategories=categoryStats.filter(c=>c.samples>=10&&ownCalls.filter(p=>p.question.category===c.category).length>=10);
+  const reasoningPrefs=member?await prisma.socialPreference.findMany({where:{userId:{in:d.members.map(m=>m.id).filter(id=>!blocked.has(id))},thinking:true},select:{userId:true}}):[];
+  const reasoningVisible=new Set([...(member?[u!.id]:[]),...reasoningPrefs.map(p=>p.userId)]);
+  const collectiveCalls=member?d.competitive.flatMap(q=>q.calls).filter(p=>reasoningVisible.has(p.userId)):[];
+  const reasoningRows=collectiveCalls.length?await prisma.predictionReflection.findMany({where:{predictionId:{in:collectiveCalls.map(p=>p.id)}},select:{predictionId:true,reasoning:true}}):[];
+  const collectiveMethods=['intuition','research','experience'].map(method=>{const ids=new Set(reasoningRows.filter(r=>readReasoning(r.reasoning).includes(method as 'intuition'|'research'|'experience')).map(r=>r.predictionId));const calls=collectiveCalls.filter(p=>ids.has(p.id));return {method,n:calls.length,accuracy:calls.length?Math.round(100*calls.filter(p=>p.score!>0).length/calls.length):null,confidence:calls.length?Math.round(calls.reduce((sum,p)=>sum+p.confidence,0)/calls.length):null};});
   return (
     <div className="approved-ux ux-screen">
       <Link
@@ -397,7 +404,7 @@ export default async function HQ({
                     <span>
                       {c.category === "Tech" ? "Technology" : c.category}
                     </span>
-                    <strong>{c.accuracy}%</strong>
+                    <strong>{c.accuracy}% · {c.samples} calls{c.samples<10?" · early evidence":""}</strong>
                   </div>
                   <div className="mt-3 h-2 rounded-full bg-[#eee]">
                     <div
@@ -541,11 +548,11 @@ export default async function HQ({
           <h2 className="mt-5 text-2xl">
             {d.team.size} minds. One {duo ? "team" : "squad"}.
           </h2>
-          {categoryStats.length >= 3 ? (
+          {radarCategories.length >= 3 ? (
             <Radar
-              labels={categoryStats.slice(0, 5).map((c) => c.category)}
-              left={categoryStats.slice(0, 5).map((c) => c.accuracy)}
-              right={categoryStats.slice(0, 5).map((c) => {
+              labels={radarCategories.slice(0, 5).map((c) => c.category)}
+              left={radarCategories.slice(0, 5).map((c) => c.accuracy)}
+              right={radarCategories.slice(0, 5).map((c) => {
                 const calls = ownCalls.filter(
                   (p) => p.question.category === c.category
                 );
@@ -563,10 +570,11 @@ export default async function HQ({
           ) : (
             <p className="mt-5 ux-sub">
               Build a shared record across at least three categories to see the
-              comparison.
+              comparison, with at least ten settled calls per player/category.
             </p>
           )}
           <hr className="ux-divider" />
+          {member&&<section className="collective-methods"><h3>How the squad makes its calls.</h3><p className="ux-sub mt-3">Your structured reasoning and teammates who share Thinking Profiles. Small samples stay unclassified.</p><div className="grid gap-3 sm:grid-cols-3 mt-5">{collectiveMethods.map(r=><article className="ux-feature dark" key={r.method}><h4 className="capitalize">{r.method}</h4><strong className="text-3xl text-accent block mt-4">{r.n>=10?r.accuracy+'%':'—'}</strong><p className="ux-sub mt-3">{r.n} settled calls{r.n>=10?` · ${r.confidence}% average confidence`:' · 10 needed for a pattern'}</p>{r.n>=10&&<div className="calibration-fill mt-4"><i style={{width:r.accuracy+'%'}}/></div>}</article>)}</div></section>}
           <h3 className="font-bold">Your specialists</h3>
           {categoryStats.map((c) => {
             const specialists = d.members
@@ -605,13 +613,13 @@ export default async function HQ({
               </div>
             ) : null;
           })}
-          {categoryStats.length >= 3 && (
+          {categoryStats.filter(c=>c.samples>=10).length >= 3 && (
             <div className="ux-feature dark mt-4">
               <p className="font-bold text-accent">
                 Your collective blind spot
               </p>
               <p className="ux-sub mt-2">
-                {categoryStats.at(-1)!.category} is currently your squad’s
+                {categoryStats.filter(c=>c.samples>=10).at(-1)!.category} is currently your squad’s
                 lowest-performing category.
               </p>
             </div>

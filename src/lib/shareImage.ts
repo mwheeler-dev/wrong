@@ -1,4 +1,4 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 /** A single export file is used for browser downloads and Android sharing. */
 export async function deliverImage(
   png: Blob,
@@ -17,6 +17,11 @@ export async function deliverImage(
       reader.onerror = () => reject(Error("Could not prepare image."));
       reader.readAsDataURL(png);
     });
+    if(!share&&Capacitor.getPlatform()==='android'){
+      const picker=registerPlugin<{saveImage(options:{data:string;filename:string}):Promise<{saved:boolean}>}>('WrongImageExport');
+      const result=await picker.saveImage({data,filename:name});
+      return result.saved?'Saved to your selected destination.':'cancelled';
+    }
     const directory = share ? Directory.Cache : Directory.Documents,
       path = `Wrong/${Date.now()}-${name}`;
     const result = await Filesystem.writeFile({
