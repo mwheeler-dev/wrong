@@ -107,7 +107,7 @@ export default async function Rivalry({
       <h1 className="ux-title mt-3">
         You vs. {name} <UIIcon name="swords" className="inline h-5 w-5" />
       </h1>
-      <RivalryHero name={name} wins={wins} losses={losses} draws={draws} href={href("series")} momentum={resolved.length ? `${resolved.slice(-5).filter(m=>m.winner==="left").length} wins in your last ${Math.min(5,resolved.length)} settled matchups.` : undefined} />
+      <RivalryHero name={name} wins={wins} losses={losses} draws={draws} href={href("series")} momentum={resolved.length ? `${resolved.slice(-5).filter(m=>m.winner==="left").length} ${resolved.slice(-5).filter(m=>m.winner==="left").length===1?"win":"wins"} in your last ${Math.min(5,resolved.length)} settled ${resolved.length===1?"matchup":"matchups"}.` : undefined} />
       <nav className="ux-tabs segment mt-3" aria-label="Rivalry sections">
         {[
           ["matchup", "Matchup"],

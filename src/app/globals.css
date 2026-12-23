@@ -299,3 +299,5 @@ input[type=search]{transition:box-shadow .2s,background .2s;min-height:46px;}inp
 .squad-hq-screen{background:#0a0a0a;color:#fafafa;border-radius:28px;padding:24px;margin-top:24px}.squad-hq-screen>header{padding:0;border-radius:0}.squad-hq-screen>.ux-sub{color:#aaa}.squad-hq-screen .ux-tabs{background:#222}.squad-hq-screen .ux-tabs a{color:#aaa}.squad-hq-screen .ux-tabs a.selected{background:#b8f000;color:#0a0a0a}.squad-hq-screen .ux-sub{color:#bdbdbd}.squad-hq-screen .squad-missing .ux-sub{color:#0a0a0a}.squad-hq-screen .ux-panel{background:#1d1d1d;border-color:#383838}.squad-hq-screen .ux-button.outline{color:#fafafa;border-color:#555}.squad-hq-screen .ux-feature.lime{color:#0a0a0a}
 
 .squad-hq-screen .ux-ring{width:clamp(46px,10vw,82px);height:clamp(46px,10vw,82px);padding:4px}.squad-hq-screen .ux-ring>span{background:#222;color:#aaa;border:0}.squad-hq-screen .ux-ring>span.played{color:#b8f000}.squad-hq-screen .ux-ring~p.text-muted{color:#bdbdbd}
+
+.first-rival p.ux-kicker{color:#b8f000}.friends-counts .ux-feature{padding:16px}.friends-counts .ux-dark{padding:16px}

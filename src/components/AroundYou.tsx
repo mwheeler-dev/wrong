@@ -224,7 +224,7 @@ export async function AroundYou({ userId }: { userId: string }) {
         </div>
       ) : (
         <div className="first-rival">
-          <p className="ux-kicker text-accent">RECRUIT YOUR FIRST RIVAL</p>
+          <p className="ux-kicker text-accent">{ids.length ? "YOUR NEXT MATCHUP" : "RECRUIT YOUR FIRST RIVAL"}</p>
           <h3>Everybody knows that one person.</h3>
           <div className="first-rival-art" aria-hidden="true">
             <span>YOU</span>
