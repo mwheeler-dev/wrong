@@ -1,0 +1,32 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "wrong_test", schema "public" at "127.0.0.1:55434"
+
+The database is already in sync with the Prisma schema.
+
+Running generate... (Use --skip-generate to skip the generators)
+Running generate... - Prisma Client
+✔ Generated Prisma Client (v5.22.0) to ./node_modules/@prisma/client in 616ms
+
+Verified 0 checks
+Verified 10 checks
+Verified 20 checks
+Verified 30 checks
+Verified 40 checks
+Verified 50 checks
+Verified 60 checks
+Browser route /
+Browser route /friends
+Browser route /rivalries/cmxzl45e40002es4fw38m1wi9
+Verified 70 checks
+Browser route /teams/cmxzl48dc000ew5w0l11u1jt6
+Browser route /dashboard
+Browser route /leaderboards
+Browser route /leagues?mode=duos
+2026-12-22 22:40:56.764 EST [637] ERROR:  duplicate key value violates unique constraint "User_username_key"
+2026-12-22 22:40:56.764 EST [637] DETAIL:  Key (username)=(same_public_handle) already exists.
+2026-12-22 22:40:56.764 EST [637] STATEMENT:  UPDATE "public"."User" SET "username" = $1, "usernameChangedAt" = $2 WHERE ("public"."User"."id" = $3 AND "public"."User"."username" IS NULL AND ("public"."User"."username" IS NULL OR "public"."User"."usernameChangedAt" IS NULL OR "public"."User"."usernameChangedAt" <= $4))
+Verified 80 checks
+Verified 90 checks
+Verified 100 checks
+Verified 110 checks
+PASS 116 integration checks

@@ -1,0 +1,100 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> wrong@0.1.0 build
+> next build
+
+  ▲ Next.js 14.2.35
+
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+Browserslist: caniuse-lite is outdated. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/50) ...
+   Generating static pages (12/50) 
+   Generating static pages (24/50) 
+   Generating static pages (37/50) 
+ ✓ Generating static pages (50/50)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+┌ ƒ /                                    2.68 kB        98.8 kB
+├ ƒ /_not-found                          876 B          88.3 kB
+├ ƒ /about                               247 B          96.4 kB
+├ ƒ /admin                               5.52 kB         106 kB
+├ ƒ /admin/archive                       188 B           101 kB
+├ ƒ /api/account/delete                  0 B                0 B
+├ ƒ /api/account/username                0 B                0 B
+├ ƒ /api/admin/backfill-scores           0 B                0 B
+├ ƒ /api/admin/card-batches              0 B                0 B
+├ ƒ /api/admin/card-batches/generate     0 B                0 B
+├ ƒ /api/admin/card-batches/png          0 B                0 B
+├ ƒ /api/admin/decks                     0 B                0 B
+├ ƒ /api/admin/decks/[id]                0 B                0 B
+├ ƒ /api/admin/publish-batch             0 B                0 B
+├ ƒ /api/admin/questions                 0 B                0 B
+├ ƒ /api/admin/questions/[id]            0 B                0 B
+├ ƒ /api/admin/questions/[id]/check      0 B                0 B
+├ ƒ /api/admin/questions/[id]/redeploy   0 B                0 B
+├ ƒ /api/admin/questions/[id]/resolve    0 B                0 B
+├ ƒ /api/admin/questions/generate        0 B                0 B
+├ ƒ /api/auth/login                      0 B                0 B
+├ ƒ /api/auth/logout                     0 B                0 B
+├ ƒ /api/auth/signup                     0 B                0 B
+├ ƒ /api/auth/timezone                   0 B                0 B
+├ ƒ /api/cards                           0 B                0 B
+├ ƒ /api/cards/[slug]/[index]            0 B                0 B
+├ ƒ /api/play/predict                    0 B                0 B
+├ ƒ /api/play/predict/[id]/reflection    0 B                0 B
+├ ƒ /api/play/reflection                 0 B                0 B
+├ ƒ /api/play/round                      0 B                0 B
+├ ƒ /api/play/start                      0 B                0 B
+├ ƒ /api/players/[userId]                0 B                0 B
+├ ƒ /api/social                          0 B                0 B
+├ ƒ /challenges                          199 B           113 kB
+├ ƒ /dashboard                           2.93 kB         111 kB
+├ ƒ /dashboard/account                   2.4 kB         98.5 kB
+├ ƒ /dashboard/reflections               2.15 kB        98.3 kB
+├ ƒ /dashboard/resolved                  6.2 kB          102 kB
+├ ƒ /delete-account                      247 B          96.4 kB
+├ ƒ /distinctions                        247 B          96.4 kB
+├ ƒ /faqs                                247 B          96.4 kB
+├ ƒ /friends                             192 B           113 kB
+├ ƒ /guidelines                          150 B          87.6 kB
+├ ƒ /how-to-play                         247 B          96.4 kB
+├ ƒ /invite/[token]                      199 B           113 kB
+├ ƒ /leaderboards                        7.17 kB         103 kB
+├ ƒ /leagues                             1.19 kB         114 kB
+├ ƒ /login                               1.88 kB          98 kB
+├ ƒ /notifications                       199 B           113 kB
+├ ƒ /play                                6.89 kB         103 kB
+├ ƒ /play/round                          6.92 kB         124 kB
+├ ƒ /players/[userId]                    189 B           104 kB
+├ ƒ /privacy                             150 B          87.6 kB
+├ ƒ /recap                               6.33 kB         102 kB
+├ ƒ /rivalries                           247 B          96.4 kB
+├ ƒ /rivalries/[userId]                  206 B           117 kB
+├ ƒ /signup                              1.88 kB          98 kB
+├ ƒ /studio                              247 B          96.4 kB
+├ ƒ /studio/[slug]                       247 B          96.4 kB
+├ ƒ /studio/[slug]/[index]               247 B          96.4 kB
+├ ƒ /studio/[slug]/edit                  142 B          99.2 kB
+├ ƒ /studio/new                          142 B          99.2 kB
+├ ƒ /studio/weekly                       12.6 kB         109 kB
+├ ƒ /support                             150 B          87.6 kB
+├ ƒ /teams/[teamId]                      1.46 kB         119 kB
+└ ƒ /terms                               246 B          96.4 kB
++ First Load JS shared by all            87.4 kB
+  ├ chunks/2117-0dd9418c64608038.js      31.7 kB
+  ├ chunks/fd9d1056-72dc1689fa6816cc.js  53.6 kB
+  └ other shared chunks (total)          2.07 kB
+
+
+ƒ  (Dynamic)  server-rendered on demand
+
