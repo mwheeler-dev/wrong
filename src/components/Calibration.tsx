@@ -30,7 +30,7 @@ export function Calibration({
   const selected = rows.find((r) => r.level === level)!,
     copy = calibrationStatement(selected),
     best = insights?.best;
-  const x = (n: number) => 68 + n * 5.2,
+  const x = (n: number) => 80 + n * 4.85,
     y = (n: number) => 330 - n * 2.65;
   return (
     <section
@@ -49,17 +49,17 @@ export function Calibration({
           role="group"
           aria-label="Observed accuracy by confidence"
         >
-          <text x="590" y="38" textAnchor="end" fill="#aaa" fontSize="14">
+          <text x="590" y="38" textAnchor="end" fill="#aaa" fontSize="24">
             Perfect calibration
           </text>
           {[0, 25, 50, 75, 100].map((n) => (
             <g key={n}>
-              <path d={`M68 ${y(n)}H588`} stroke="#333" />
+              <path d={`M80 ${y(n)}H565`} stroke="#333" />
               <text
-                x="48"
+                x="60"
                 y={y(n) + 5}
                 fill="#aaa"
-                fontSize="14"
+                fontSize="24"
                 textAnchor="end"
               >
                 {n}%
@@ -68,7 +68,7 @@ export function Calibration({
                 x={x(n)}
                 y="365"
                 fill="#aaa"
-                fontSize="14"
+                fontSize="24"
                 textAnchor="middle"
               >
                 {n}%
@@ -76,7 +76,7 @@ export function Calibration({
             </g>
           ))}
           <path
-            d="M68 330 588 65"
+            d="M80 330 565 65"
             stroke="#888"
             strokeDasharray="10 10"
             strokeWidth="3"
@@ -126,9 +126,9 @@ export function Calibration({
                 />
                 <text
                   x={x(r.level)}
-                  y={y(r.accuracy!) + (i % 2 ? -25 : 38)}
+                  y={y(r.accuracy!) + (r.accuracy!>85?(i%2?64:36):r.accuracy!<15?(i%2?-28:-58):(i%2?-28:36))}
                   fill="#b8f000"
-                  fontSize="21"
+                  fontSize="26"
                   fontWeight="700"
                   textAnchor="middle"
                 >
@@ -136,7 +136,7 @@ export function Calibration({
                 </text>
               </g>
             ))}
-          <text x="330" y="400" fill="#aaa" fontSize="15" textAnchor="middle">
+          <text x="330" y="400" fill="#aaa" fontSize="24" textAnchor="middle">
             Your confidence
           </text>
         </svg>

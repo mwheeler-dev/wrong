@@ -42,12 +42,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           working-directory: android
-          script: |
-            result=0
-            bash gradlew :app:connectedDebugAndroidTest --no-daemon || result=$?
-            adb shell uiautomator dump /sdcard/wrong-ui.xml || true
-            adb pull /sdcard/wrong-ui.xml app/build/reports/wrong-ui.xml || true
-            exit $result
+          script: bash ci-native-check.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

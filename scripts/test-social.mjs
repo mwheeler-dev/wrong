@@ -8,6 +8,7 @@ import { SignJWT } from "jose";
 import assert from "node:assert/strict";
 import { writeFileSync, readFileSync } from "node:fs";
 const dbUser = userInfo().username;
+const testDbDir = `.qa/social-db-${process.pid}-${Date.now()}`;
 mkdirSync(".qa", { recursive: true });
 const binary =
   "node_modules/@embedded-postgres/" +
@@ -15,10 +16,10 @@ const binary =
   "-" +
   process.arch +
   "/native/bin/";
-if (!existsSync(".qa/social-db/PG_VERSION")) {
+if (!existsSync(testDbDir + "/PG_VERSION")) {
   const init = spawnSync(
     binary + "initdb",
-    ["-D", ".qa/social-db", "--no-locale", "--encoding=UTF8", "--auth=trust"],
+    ["-D", testDbDir, "--no-locale", "--encoding=UTF8", "--auth=trust"],
     { stdio: "inherit" }
   );
   if (init.status !== 0)
@@ -42,12 +43,12 @@ function run(cmd, args) {
 }
 const db = spawn(
   binary + "postgres",
-  ["-D", ".qa/social-db", "-p", "55434", "-k", "", "-h", "127.0.0.1"],
+  ["-D", testDbDir, "-p", "55434", "-k", "", "-h", "127.0.0.1"],
   { env, stdio: ["ignore", "ignore", "pipe"] }
 );
 children.push(db);
 db.stderr.on("data", (b) => {
-  if (String(b).includes("ERROR")) process.stderr.write(b);
+  if (/ERROR|FATAL/.test(String(b))) process.stderr.write(b);
 });
 let app, prisma, browser;
 async function capture(page, options) {
@@ -56,14 +57,11 @@ async function capture(page, options) {
   return page.screenshot(options);
 }
 try {
-  await delay(1200);
-  const admin = new pg.Client({
-    host: "127.0.0.1",
-    port: 55434,
-    user: dbUser,
-    database: "postgres",
-  });
-  await admin.connect();
+  let admin;
+  for(let attempt=0;attempt<100;attempt++){
+    const candidate=new pg.Client({host:'127.0.0.1',port:55434,user:dbUser,database:'postgres'});
+    try{await candidate.connect();admin=candidate;break;}catch(error){await candidate.end().catch(()=>{});if(db.exitCode!==null)throw Error('Isolated PostgreSQL exited before readiness.');if(attempt===99)throw error;await delay(100);}
+  }
   if (
     !(await admin.query("SELECT 1 FROM pg_database WHERE datname='wrong_test'"))
       .rowCount
@@ -565,14 +563,14 @@ try {
       .getByRole("button", { name: "Share record", exact: true })
       .click();
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save PNG", exact: true }).click();
+    await page.getByRole("button", { name: "Save PNG", exact: true }).click({noWaitAfter:true});
     const download = await downloadPromise;
     await download.saveAs(".qa/export-feed.png");
     await page
       .getByRole("button", { name: "Story · 9:16", exact: true })
       .click();
     const storyPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save PNG", exact: true }).click();
+    await page.getByRole("button", { name: "Save PNG", exact: true }).click({noWaitAfter:true});
     await (await storyPromise).saveAs(".qa/export-story.png");
     assert.deepEqual(errors,[],"Browser pages must not raise uncaught exceptions");ok(!errors.length);
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -635,7 +633,7 @@ try {
     await studio.getByLabel('Include my username').uncheck();ok(!(await studio.locator('svg.social-poster').textContent()).includes('qa_calibration'));
     await studio.getByLabel('Lime appearance',{exact:true}).click();ok(await studio.locator('svg.social-poster>rect').getAttribute('fill')==='#B8F000');
     ok(await studio.locator('svg.social-poster').evaluate(svg=>[...svg.querySelectorAll('text')].every(t=>{const b=t.getBBox();return b.x>=0&&b.x+b.width<=1080&&b.y>=0&&b.y+b.height<=1350;})));
-    const [hiddenDownload]=await Promise.all([evidencePage.waitForEvent('download',{timeout:60000}),studio.getByRole('button',{name:'Save PNG',exact:true}).click()]);await hiddenDownload.saveAs('.qa/export-hidden-identity.png');
+    const [hiddenDownload]=await Promise.all([evidencePage.waitForEvent('download',{timeout:60000}),studio.getByRole('button',{name:'Save PNG',exact:true}).click({noWaitAfter:true})]);await hiddenDownload.saveAs('.qa/export-hidden-identity.png');ok(evidencePage.url().endsWith('/recap'));
     await studio.getByRole('button',{name:'Story · 9:16',exact:true}).click();ok(await studio.locator('svg.social-poster').getAttribute('viewBox')==='0 0 1080 1920');await capture(evidencePage,{path:'.qa/share-studio.png',fullPage:true,animations:'disabled',timeout:60000});
     for(const [file,width,height] of [['export-feed.png',1080,1350],['export-story.png',1080,1920],['export-hidden-identity.png',1080,1350]]){const data=readFileSync('.qa/'+file);ok(data.readUInt32BE(16)===width&&data.readUInt32BE(20)===height);}
     await studio.getByRole('button',{name:'Close preview',exact:true}).click();

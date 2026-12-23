@@ -226,29 +226,11 @@ export default async function HQ({
           </>
         ) : (
           <>
-            <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-ink">
-                <UIIcon name={icon} className="h-7 w-7" />
-              </span>
-              <div>
-                <p className="ux-kicker text-accent">{d.team.name}</p>
-                <h1 className="mt-2 break-words text-4xl">Squad HQ.</h1>
-                <p className="ux-sub mt-1">
-                  {d.members.length} members · {season}
-                </p>
-              </div>
-            </div>
+            <div className="flex items-start justify-between gap-5"><div><p className="ux-kicker text-accent">{d.team.name}</p><h1 className="mt-3 break-words text-4xl">Squad HQ.</h1><p className="ux-sub mt-3">{d.members.length} members · {season}</p></div><UIIcon name={icon} className="h-12 w-12 shrink-0 text-accent mt-2"/></div>
             <hr className="ux-divider" />
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="ux-kicker text-paper/70">Division rank</p>
-                <p className="ux-number mt-3 text-accent">#{standing}</p>
-              </div>
-              <div>
-                <p className="ux-kicker text-paper/70">Season Edge</p>
-                <p className="ux-number mt-3">{formatEdge(d.edge)}</p>
-                <p className="ux-sub mt-3">This season</p>
-              </div>
+              <div><p className="ux-kicker text-paper/70">Season Edge</p><p className="ux-number mt-3">{formatEdge(d.edge)}</p></div>
+              <div><p className="ux-kicker text-paper/70">Division rank</p><p className="ux-number mt-3 text-accent">#{standing}</p></div>
             </div>
           </>
         )}
