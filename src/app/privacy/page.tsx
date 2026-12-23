@@ -35,10 +35,10 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Predictions and reflections" id="predictions">
+      <LegalSection title="Predictions and reasoning" id="predictions">
         <p>
           We store the predictions you submit (your YES/NO answer and
-          confidence) and any reflection text you optionally write at the end
+          confidence) and historical private notes you previously saved at the end
           of a daily round. These are tied to your account so we can show you
           your history, compute your stats, and aggregate crowd statistics on
           each question.

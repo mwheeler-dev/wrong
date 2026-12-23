@@ -1,3 +1,5 @@
+import {readReasoning} from "@/lib/reasoning";
+import {DistinctionArt} from "@/components/DistinctionArt";
 import {SquadParticipation} from "@/components/SquadParticipation";
 import {publicUsername} from "@/lib/usernames";
 import {ExperienceEmpty} from "@/components/ExperienceEmpty";
@@ -129,8 +131,14 @@ export default async function HQ({
     url = (v: string) => `/teams/${d.team.id}?view=${v}&season=${season}`;
   const categoryStats = activity?.categories ?? [],
     ownCalls = d.eligible.filter((p) => p.userId === u?.id && p.score !== null);
+  const radarCategories=categoryStats.filter(c=>c.samples>=10&&ownCalls.filter(p=>p.question.category===c.category).length>=10);
+  const reasoningPrefs=member?await prisma.socialPreference.findMany({where:{userId:{in:d.members.map(m=>m.id).filter(id=>!blocked.has(id))},thinking:true},select:{userId:true}}):[];
+  const reasoningVisible=new Set([...(member?[u!.id]:[]),...reasoningPrefs.map(p=>p.userId)]);
+  const collectiveCalls=member?d.competitive.flatMap(q=>q.calls).filter(p=>reasoningVisible.has(p.userId)):[];
+  const reasoningRows=collectiveCalls.length?await prisma.predictionReflection.findMany({where:{predictionId:{in:collectiveCalls.map(p=>p.id)}},select:{predictionId:true,reasoning:true}}):[];
+  const collectiveMethods=['intuition','research','experience'].map(method=>{const ids=new Set(reasoningRows.filter(r=>readReasoning(r.reasoning).includes(method as 'intuition'|'research'|'experience')).map(r=>r.predictionId));const calls=collectiveCalls.filter(p=>ids.has(p.id));return {method,n:calls.length,accuracy:calls.length?Math.round(100*calls.filter(p=>p.score!>0).length/calls.length):null,confidence:calls.length?Math.round(calls.reduce((sum,p)=>sum+p.confidence,0)/calls.length):null};});
   return (
-    <div className="approved-ux ux-screen">
+    <div className={`approved-ux ux-screen ${!duo && view === "home" ? "squad-hq-screen" : ""}`}>
       <Link
         href={`/leagues?mode=${duo ? "duos" : "squads"}`}
         className="ux-sub underline"
@@ -218,29 +226,11 @@ export default async function HQ({
           </>
         ) : (
           <>
-            <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-ink">
-                <UIIcon name={icon} className="h-7 w-7" />
-              </span>
-              <div>
-                <p className="ux-kicker text-accent">Your squad</p>
-                <h1 className="mt-2 break-words text-xl">{d.team.name}.</h1>
-                <p className="ux-sub mt-1">
-                  {d.members.length} members · {season}
-                </p>
-              </div>
-            </div>
+            <div className="flex items-start justify-between gap-5"><div><p className="ux-kicker text-accent">{d.team.name}</p><h1 className="mt-3 break-words text-4xl">Squad HQ.</h1><p className="ux-sub mt-3">{d.members.length} members · {season}</p></div><UIIcon name={icon} className="h-12 w-12 shrink-0 text-accent mt-2"/></div>
             <hr className="ux-divider" />
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="ux-kicker text-paper/70">League standing</p>
-                <p className="ux-number mt-3 text-accent">#{standing}</p>
-              </div>
-              <div>
-                <p className="ux-kicker text-paper/70">Squad Edge</p>
-                <p className="ux-number mt-3">{formatEdge(d.edge)}</p>
-                <p className="ux-sub mt-3">This season</p>
-              </div>
+              <div><p className="ux-kicker text-paper/70">Season Edge</p><p className="ux-number mt-3">{formatEdge(d.edge)}</p></div>
+              <div><p className="ux-kicker text-paper/70">Division rank</p><p className="ux-number mt-3 text-accent">#{standing}</p></div>
             </div>
           </>
         )}
@@ -261,9 +251,9 @@ export default async function HQ({
       {view === "home" && (
         <>
           <div className="mt-4 flex items-center justify-between">
-            <h2 className="text-lg">The lineup.</h2>
+            <h2 className="text-lg">Today’s lineup.</h2>
             <p className="ux-sub">
-              {finished}/{d.team.size} finished
+              {finished}/{d.team.size} complete
             </p>
           </div>
           <div
@@ -274,6 +264,7 @@ export default async function HQ({
           >
             {progress.map((p) => (
               <ProgressRing
+                emphasis={!duo}
                 key={p.id}
                 label={p.id === u?.id ? "You" : publicUsername({id:p.id,username:p.username})}
                 count={p.count}
@@ -320,16 +311,15 @@ export default async function HQ({
               .filter((p) => p.id !== u?.id)
               .slice(0, 1)
               .map((p) => (
-                <div className="ux-panel mt-3" key={p.id}>
+                <div className="squad-missing mt-3" key={p.id}>
                   <div className="mb-3 flex gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eee]">
                       <UIIcon name="clock" className="h-6 w-6 text-muted" />
                     </span>
                     <div>
-                      <h2 className="text-lg">Missing in action.</h2>
+                      <p className="ux-kicker">MISSING IN ACTION</p><h2 className="text-3xl mt-3">{finished===d.team.size-1?"Hostage situation.":"The squad is waiting."}</h2>
                       <p className="ux-sub mt-2">
-                        {p.username ?? "Your teammate"} has yet to bless us with
-                        their wisdom today.
+                        {finished} teammates finished. {p.username ?? "Your teammate"} still has calls to make.
                       </p>
                     </div>
                   </div>
@@ -397,7 +387,7 @@ export default async function HQ({
                     <span>
                       {c.category === "Tech" ? "Technology" : c.category}
                     </span>
-                    <strong>{c.accuracy}%</strong>
+                    <strong>{c.accuracy}% · {c.samples} calls{c.samples<10?" · early evidence":""}</strong>
                   </div>
                   <div className="mt-3 h-2 rounded-full bg-[#eee]">
                     <div
@@ -467,11 +457,7 @@ export default async function HQ({
                         earned ? "text-accent" : "text-[#ccc]"
                       }`}
                     >
-                      <UIIcon name="shield" className="h-full w-full" />
-                      <UIIcon
-                        name={earned ? "check" : "lock"}
-                        className="absolute left-4 top-4 h-6 w-6"
-                      />
+                      <DistinctionArt achievementKey={key} className="h-full w-full"/>
                     </span>
                     <h3 className="mt-3 text-base !font-bold">{title}</h3>
                     <p className="mt-3 text-xs opacity-70">{desc}</p>
@@ -545,11 +531,11 @@ export default async function HQ({
           <h2 className="mt-5 text-2xl">
             {d.team.size} minds. One {duo ? "team" : "squad"}.
           </h2>
-          {categoryStats.length >= 3 ? (
+          {radarCategories.length >= 3 ? (
             <Radar
-              labels={categoryStats.slice(0, 5).map((c) => c.category)}
-              left={categoryStats.slice(0, 5).map((c) => c.accuracy)}
-              right={categoryStats.slice(0, 5).map((c) => {
+              labels={radarCategories.slice(0, 5).map((c) => c.category)}
+              left={radarCategories.slice(0, 5).map((c) => c.accuracy)}
+              right={radarCategories.slice(0, 5).map((c) => {
                 const calls = ownCalls.filter(
                   (p) => p.question.category === c.category
                 );
@@ -567,10 +553,11 @@ export default async function HQ({
           ) : (
             <p className="mt-5 ux-sub">
               Build a shared record across at least three categories to see the
-              comparison.
+              comparison, with at least ten settled calls per player/category.
             </p>
           )}
           <hr className="ux-divider" />
+          {member&&<section className="collective-methods"><h3>How the squad makes its calls.</h3><p className="ux-sub mt-3">Your structured reasoning and teammates who share Thinking Profiles. Small samples stay unclassified.</p><div className="grid gap-3 sm:grid-cols-3 mt-5">{collectiveMethods.map(r=><article className="ux-feature dark" key={r.method}><h4 className="capitalize">{r.method}</h4><strong className="text-3xl text-accent block mt-4">{r.n>=10?r.accuracy+'%':'—'}</strong><p className="ux-sub mt-3">{r.n} settled calls{r.n>=10?` · ${r.confidence}% average confidence`:' · 10 needed for a pattern'}</p>{r.n>=10&&<div className="calibration-fill mt-4"><i style={{width:r.accuracy+'%'}}/></div>}</article>)}</div></section>}
           <h3 className="font-bold">Your specialists</h3>
           {categoryStats.map((c) => {
             const specialists = d.members
@@ -609,13 +596,13 @@ export default async function HQ({
               </div>
             ) : null;
           })}
-          {categoryStats.length >= 3 && (
+          {categoryStats.filter(c=>c.samples>=10).length >= 3 && (
             <div className="ux-feature dark mt-4">
               <p className="font-bold text-accent">
                 Your collective blind spot
               </p>
               <p className="ux-sub mt-2">
-                {categoryStats.at(-1)!.category} is currently your squad’s
+                {categoryStats.filter(c=>c.samples>=10).at(-1)!.category} is currently your squad’s
                 lowest-performing category.
               </p>
             </div>

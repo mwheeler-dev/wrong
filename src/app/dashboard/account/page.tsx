@@ -66,8 +66,8 @@ export default async function AccountPage() {
           <h2 className="display text-2xl">Delete account</h2>
           <p className="mt-2 text-sm text-ink/85">
             Permanently delete your Wrong. account and everything attached to
-            it — predictions, reflections, reasoning tags, daily journal
-            entries, streak history, and profile. This cannot be undone.
+            it — predictions, reasoning tags, private historical data,
+            streak history, and profile. This cannot be undone.
           </p>
           <p className="mt-2 text-xs text-muted">
             The public deletion page at{" "}

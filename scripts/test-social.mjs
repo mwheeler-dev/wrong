@@ -6,8 +6,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import { PrismaClient } from "@prisma/client";
 import { SignJWT } from "jose";
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { writeFileSync, readFileSync } from "node:fs";
 const dbUser = userInfo().username;
+const testDbDir = `.qa/social-db-${process.pid}-${Date.now()}`;
 mkdirSync(".qa", { recursive: true });
 const binary =
   "node_modules/@embedded-postgres/" +
@@ -15,10 +16,10 @@ const binary =
   "-" +
   process.arch +
   "/native/bin/";
-if (!existsSync(".qa/social-db/PG_VERSION")) {
+if (!existsSync(testDbDir + "/PG_VERSION")) {
   const init = spawnSync(
     binary + "initdb",
-    ["-D", ".qa/social-db", "--no-locale", "--encoding=UTF8", "--auth=trust"],
+    ["-D", testDbDir, "--no-locale", "--encoding=UTF8", "--auth=trust"],
     { stdio: "inherit" }
   );
   if (init.status !== 0)
@@ -42,12 +43,12 @@ function run(cmd, args) {
 }
 const db = spawn(
   binary + "postgres",
-  ["-D", ".qa/social-db", "-p", "55434", "-k", "", "-h", "127.0.0.1"],
+  ["-D", testDbDir, "-p", "55434", "-k", "", "-h", "127.0.0.1"],
   { env, stdio: ["ignore", "ignore", "pipe"] }
 );
 children.push(db);
 db.stderr.on("data", (b) => {
-  if (String(b).includes("ERROR")) process.stderr.write(b);
+  if (/ERROR|FATAL/.test(String(b))) process.stderr.write(b);
 });
 let app, prisma, browser;
 async function capture(page, options) {
@@ -56,14 +57,11 @@ async function capture(page, options) {
   return page.screenshot(options);
 }
 try {
-  await delay(1200);
-  const admin = new pg.Client({
-    host: "127.0.0.1",
-    port: 55434,
-    user: dbUser,
-    database: "postgres",
-  });
-  await admin.connect();
+  let admin;
+  for(let attempt=0;attempt<100;attempt++){
+    const candidate=new pg.Client({host:'127.0.0.1',port:55434,user:dbUser,database:'postgres'});
+    try{await candidate.connect();admin=candidate;break;}catch(error){await candidate.end().catch(()=>{});if(db.exitCode!==null)throw Error('Isolated PostgreSQL exited before readiness.');if(attempt===99)throw error;await delay(100);}
+  }
   if (
     !(await admin.query("SELECT 1 FROM pg_database WHERE datname='wrong_test'"))
       .rowCount
@@ -480,6 +478,7 @@ try {
       ok(await page.getByText("Reality lost the connection.",{exact:true}).count()===0);
       await page.waitForTimeout(300);
       const dialog = page.getByRole("dialog");
+      if(path==="/dashboard")await dialog.waitFor({state:"visible",timeout:30000});
       if (await dialog.isVisible())
         await dialog
           .getByRole("button", { name: "Continue", exact: true })
@@ -564,31 +563,34 @@ try {
       .getByRole("button", { name: "Share record", exact: true })
       .click();
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save PNG", exact: true }).click();
+    await page.getByRole("button", { name: "Save PNG", exact: true }).click({noWaitAfter:true});
     const download = await downloadPromise;
     await download.saveAs(".qa/export-feed.png");
     await page
       .getByRole("button", { name: "Story · 9:16", exact: true })
       .click();
     const storyPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save PNG", exact: true }).click();
+    await page.getByRole("button", { name: "Save PNG", exact: true }).click({noWaitAfter:true});
     await (await storyPromise).saveAs(".qa/export-story.png");
     assert.deepEqual(errors,[],"Browser pages must not raise uncaught exceptions");ok(!errors.length);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("http://127.0.0.1:3100/");
     await capture(page,{ path: ".qa/desktop-home.png", fullPage: true });
+    await context.close(); // Keep mobile/accessibility and evidence runs isolated from background pages.
     // Release checks for app-wide tactile controls and compact navigation.
     const accessible=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
     await accessible.addCookies([{name:'wrong_session',value:cookies[0].split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
     const controls=await accessible.newPage();controls.setDefaultTimeout(30000);controls.setDefaultNavigationTimeout(90000);
     controls.on('pageerror',e=>errors.push(String(e)));
     await controls.goto('http://127.0.0.1:3100/dashboard');
-    const welcome=controls.getByRole('dialog');if(await welcome.isVisible())await welcome.getByRole('button',{name:'Continue',exact:true}).tap();
+    const welcome=controls.getByRole('dialog');await welcome.waitFor({state:'visible',timeout:30000});await welcome.getByRole('button',{name:'Continue',exact:true}).tap();await welcome.waitFor({state:'hidden'});
+    await controls.getByText('Participation and pending calls',{exact:true}).click();
     ok(await controls.locator('.streak-fire svg').evaluate(el=>getComputedStyle(el).animationName)==='none');
     await controls.getByRole('button',{name:'Open menu',exact:true}).tap();
     ok(await controls.getByRole('link',{name:'Privacy',exact:true}).isVisible());
     await controls.getByRole('button',{name:'Close menu',exact:true}).tap();
     await controls.goto('http://127.0.0.1:3100/dashboard/account');
+    await controls.getByRole('heading',{name:'Account',exact:true}).waitFor({state:'visible'});
     const arm=controls.getByRole('button',{name:'Hold to open deletion options',exact:true});
     await arm.focus();await arm.press('Enter');
     ok(await controls.getByRole('button',{name:'Confirm opening deletion options',exact:true}).isVisible());
@@ -612,12 +614,72 @@ try {
     }
     assert.deepEqual(errors,[],'Release controls must not raise browser exceptions');
     await accessible.close();
+    // WG12–14: evidence fixtures are confined to this disposable wrong_test database.
+    const identityUser=await prisma.user.create({data:{username:'qa_calibration',name:'PRIVATE EVIDENCE',email:'evidence@example.test',passwordHash:'unused',timezone:'America/New_York',playIntroStartedAt:new Date()}});
+    const weekEnd=new Date();weekEnd.setUTCHours(0,0,0,0);weekEnd.setUTCDate(weekEnd.getUTCDate()-((weekEnd.getUTCDay()+6)%7));const settled=new Date(+weekEnd-3*86400000);
+    for(const [confidence,n,correct] of [[60,15,8],[70,12,8],[80,11,7]])for(let i=0;i<n;i++){
+      const q=await prisma.question.create({data:{text:`QA evidence ${confidence}-${i}`,category:'Sports',resolutionCriteria:'Isolated test fixture',publishDate:new Date(+settled-86400000),resolutionDate:settled,status:'RESOLVED',correctAnswer:i<correct?'YES':'NO'}});
+      await prisma.prediction.create({data:{userId:identityUser.id,questionId:q.id,answer:'YES',confidence,score:i<correct?confidence:-confidence,createdAt:new Date(+settled-3600000),resolvedAt:settled,reflection:{create:{reasoning:['intuition'],text:'PRIVATE HISTORICAL NOTE MUST STAY STORED'}}}});
+    }
+    const evidenceContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});await evidenceContext.addCookies([{name:'wrong_session',value:(await cookie(identityUser)).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
+    const evidencePage=await evidenceContext.newPage();evidencePage.setDefaultTimeout(30000);evidencePage.setDefaultNavigationTimeout(90000);evidencePage.on('pageerror',e=>errors.push(String(e)));
+    await evidencePage.goto('http://127.0.0.1:3100/dashboard/calibration');
+    ok(await evidencePage.getByText('Confidence got ahead of the evidence.',{exact:true}).isVisible());ok(await evidencePage.getByText('-16 pp',{exact:true}).isVisible());ok(await evidencePage.locator('.confidence-evidence-cards button').count()===4);
+    await capture(evidencePage,{path:'.qa/calibration-80.png',fullPage:true,animations:'disabled',timeout:60000});
+    await evidencePage.locator('.confidence-evidence-cards button').nth(1).click();ok((await evidencePage.locator('.calibration-detail').innerText()).includes('67% accuracy'));
+    await evidencePage.locator('.confidence-evidence-cards button').nth(3).click();ok((await evidencePage.locator('.calibration-detail').innerText()).includes('No results'));
+    await evidencePage.goto('http://127.0.0.1:3100/dashboard/resolved');ok(!(await evidencePage.locator('body').innerText()).includes('PRIVATE HISTORICAL NOTE'));ok(await prisma.predictionReflection.count({where:{prediction:{userId:identityUser.id},text:'PRIVATE HISTORICAL NOTE MUST STAY STORED'}})===38);
+    await evidencePage.goto('http://127.0.0.1:3100/recap');ok(await evidencePage.getByRole('heading',{name:'Weekly Showdown.',exact:true}).isVisible());await capture(evidencePage,{path:'.qa/weekly-showdown.png',fullPage:true,animations:'disabled',timeout:60000});
+    await evidencePage.getByRole('button',{name:'Share record',exact:true}).first().click();const studio=evidencePage.getByRole('dialog');ok(await studio.isVisible());
+    await studio.getByLabel('Include my username').uncheck();ok(!(await studio.locator('svg.social-poster').textContent()).includes('qa_calibration'));
+    await studio.getByLabel('Lime appearance',{exact:true}).click();ok(await studio.locator('svg.social-poster>rect').getAttribute('fill')==='#B8F000');
+    ok(await studio.locator('svg.social-poster').evaluate(svg=>[...svg.querySelectorAll('text')].every(t=>{const b=t.getBBox();return b.x>=0&&b.x+b.width<=1080&&b.y>=0&&b.y+b.height<=1350;})));
+    const [hiddenDownload]=await Promise.all([evidencePage.waitForEvent('download',{timeout:60000}),studio.getByRole('button',{name:'Save PNG',exact:true}).click({noWaitAfter:true})]);await hiddenDownload.saveAs('.qa/export-hidden-identity.png');ok(evidencePage.url().endsWith('/recap'));
+    await studio.getByRole('button',{name:'Story · 9:16',exact:true}).click();ok(await studio.locator('svg.social-poster').getAttribute('viewBox')==='0 0 1080 1920');await capture(evidencePage,{path:'.qa/share-studio.png',fullPage:true,animations:'disabled',timeout:60000});
+    for(const [file,width,height] of [['export-feed.png',1080,1350],['export-story.png',1080,1920],['export-hidden-identity.png',1080,1350]]){const data=readFileSync('.qa/'+file);ok(data.readUInt32BE(16)===width&&data.readUInt32BE(20)===height);}
+    await studio.getByRole('button',{name:'Close preview',exact:true}).click();
+    await evidencePage.goto('http://127.0.0.1:3100/distinctions');
+    for(let tier=0;tier<6;tier++){await evidencePage.getByLabel('Competitive distinction',{exact:true}).selectOption(String(tier));await evidencePage.getByRole('button',{name:'Preview ceremony',exact:true}).click();const ceremony=evidencePage.getByRole('dialog');ok(await ceremony.getByText('Ceremony preview. No distinction awarded.',{exact:true}).isVisible());ok(await ceremony.evaluate((el,t)=>el.classList.contains('ceremony-'+t),tier));await capture(evidencePage,{path:'.qa/promotion-'+tier+'.png',fullPage:true,animations:'disabled',timeout:60000});await ceremony.getByRole('button',{name:'Continue',exact:true}).click();}
+    // Five-player Squad HQ: complete and partial states use real fixture participation.
+    const squadUsers=await Promise.all(Array.from({length:5},(_,i)=>prisma.user.create({data:{username:`qa_squad_${i}`,name:`PRIVATE QA SQUAD ${i}`,email:`squad${i}@example.test`,passwordHash:'unused',timezone:'America/New_York',playIntroStartedAt:new Date()}})));
+    const squadSeason=new Date().toISOString().slice(0,7);
+    const squad=await prisma.team.create({data:{name:'QA Five Minds',emblem:'shield',size:5,ownerId:squadUsers[0].id,members:{create:squadUsers.map(u=>({userId:u.id,season:squadSeason,division:'SQUAD'}))}}});
+    const squadQuestions=await Promise.all(Array.from({length:10},(_,i)=>prisma.question.create({data:{text:`QA squad call ${i}`,category:'Science',resolutionCriteria:'Disposable QA fixture',publishDate:new Date(Date.now()-3600000),resolutionDate:new Date(Date.now()+86400000)}})));
+    for(let i=0;i<5;i++)await prisma.prediction.createMany({data:squadQuestions.slice(0,i===4?6:10).map(q=>({userId:squadUsers[i].id,questionId:q.id,answer:'YES',confidence:70}))});
+    await evidenceContext.addCookies([{name:'wrong_session',value:(await cookie(squadUsers[0])).split('=').slice(1).join('='),domain:'127.0.0.1',path:'/'}]);
+    for(const width of [320,390,768]){
+      await evidencePage.setViewportSize({width,height:844});await evidencePage.goto('http://127.0.0.1:3100/teams/'+squad.id);
+      await evidencePage.getByRole('heading',{name:'Squad HQ.',exact:true}).waitFor({state:'visible'});
+      ok(await evidencePage.locator('.squad-hq-screen').count()===1);ok(await evidencePage.locator('.ux-ring').count()===5);
+      ok((await evidencePage.locator('main').innerText()).includes('4/5 complete'));ok(await evidencePage.getByRole('heading',{name:'Hostage situation.',exact:true}).isVisible());
+      ok(await evidencePage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await capture(evidencePage,{path:`.qa/squad-hq-${width}.png`,fullPage:true,animations:'disabled',timeout:60000});
+    }
+    await evidencePage.setViewportSize({width:390,height:844});
+    for(const view of ['honors','intelligence','series','reveal']){
+      await evidencePage.goto('http://127.0.0.1:3100/teams/'+squad.id+'?view='+view);
+      ok(await evidencePage.getByText('Reality lost the connection.',{exact:true}).count()===0);
+      ok(await evidencePage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await capture(evidencePage,{path:`.qa/squad-${view}.png`,fullPage:true,animations:'disabled',timeout:60000});
+    }
+    const [friendA,friendB]=[squadUsers[0].id,users[1].id].sort();
+    await prisma.friendship.create({data:{a:friendA,b:friendB,requestedBy:users[1].id,status:'ACCEPTED'}});
+    const challengeQuestion=await prisma.question.create({data:{text:'QA incoming challenge',category:'Science',resolutionCriteria:'Disposable QA fixture',publishDate:new Date(Date.now()-3600000),resolutionDate:new Date(Date.now()+86400000)}});
+    await prisma.prediction.create({data:{userId:users[1].id,questionId:challengeQuestion.id,answer:'YES',confidence:70}});
+    const incomingCall=await prisma.challenge.create({data:{fromId:users[1].id,toId:squadUsers[0].id,questionId:challengeQuestion.id,expiresAt:new Date(Date.now()+3600000)}});
+    await evidencePage.goto('http://127.0.0.1:3100/friends');
+    ok(await evidencePage.locator('.friends-counts').count()===1);
+    ok(await evidencePage.getByRole('heading',{name:'You’ve been called out.',exact:true}).isVisible());
+    ok((await evidencePage.getByRole('link',{name:'Accept challenge',exact:true}).getAttribute('href')).includes(incomingCall.id));
+    await capture(evidencePage,{path:'.qa/friends-active.png',fullPage:true,animations:'disabled',timeout:60000});
+    await evidenceContext.close();assert.deepEqual(errors,[],'Identity, recap and exports must not raise browser exceptions');
     await browser.close();
   }
   writeFileSync(".qa/integration.log", `PASS ${checks} integration checks\n`);
   console.log("PASS", checks, "integration checks");
   writeFileSync(".qa/app.log", appLog);
 } catch (e) {
+  if(browser)for(const context of browser.contexts())for(const page of context.pages()){if(!page.isClosed()){console.log('Failure context',page.url(),(await page.locator('body').innerText().catch(()=>'' )).slice(0,1800));await page.screenshot({path:'.qa/final-failure-'+Math.random().toString(36).slice(2,7)+'.png',fullPage:true,animations:'disabled',timeout:15000}).catch(()=>{});}}
   console.error(e);
   process.exitCode = 1;
 } finally {

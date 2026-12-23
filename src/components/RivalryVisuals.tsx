@@ -1,51 +1,7 @@
 import { SplitBar, UIIcon } from "./ApprovedUI";
-export function RivalryHero({
-  name,
-  wins,
-  losses,
-  draws = 0,
-  label = "Lifetime rivalry",
-  large = false,
-}: {
-  name: string;
-  wins: number;
-  losses: number;
-  draws?: number;
-  label?: string;
-  large?: boolean;
-}) {
-  const diff = Math.abs(wins - losses);
-  return (
-    <div className="ux-dark">
-      <p className="ux-kicker text-accent">{label}</p>
-      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center">
-        <div>
-          <p className="ux-sub uppercase">You</p>
-          <p className={`${large ? "text-7xl" : "ux-number"} mt-2 text-accent`}>
-            {wins}
-          </p>
-        </div>
-        <span className="text-xl text-[#777]">VS</span>
-        <div className="text-right">
-          <p className="ux-sub break-all uppercase">{name}</p>
-          <p className={`${large ? "text-7xl" : "ux-number"} mt-2`}>{losses}</p>
-        </div>
-      </div>
-      <SplitBar left={wins} right={losses} dark />
-      <p className="mt-4 text-center font-bold">
-        {diff === 1
-          ? "One call separates you."
-          : diff === 0
-          ? "Neither of you will let this go."
-          : "The long game continues."}
-      </p>
-      {draws > 0 && (
-        <p className="mt-2 text-center text-xs text-paper/60">
-          {draws} draws · equal earned Edge
-        </p>
-      )}
-    </div>
-  );
+export function RivalryHero({name,wins,losses,draws=0,label="Lifetime rivalry",large=false,momentum,href}:{name:string;wins:number;losses:number;draws?:number;label?:string;large?:boolean;momentum?:string;href?:string}){
+ const decisive=wins+losses,rate=decisive?Math.round(100*wins/decisive):null;
+ return <section className="ux-dark rivalry-stage"><p className="ux-kicker text-accent">{label}</p><h2>Unfinished business.</h2><div className="rivalry-faceoff"><div><span className="rivalry-avatar you">YOU</span><strong className="text-accent">{wins}</strong></div><div className="rivalry-versus"><b>VS</b><span>WINS</span></div><div><span className="rivalry-avatar" aria-label={name}>{name[0]?.toUpperCase()}</span><strong>{losses}</strong></div></div><SplitBar left={wins} right={losses} dark/><div className="rivalry-facts"><span className="text-accent">{rate==null?'No decisive results':`${rate}% win rate`}</span><span>{decisive} decisive {decisive===1?"matchup":"matchups"}</span></div>{draws>0&&<p className="ux-sub mt-3">{draws} {draws===1?"draw":"draws"} · equal earned Edge</p>}{momentum&&<div className="rivalry-momentum"><p className="ux-kicker text-accent">Current momentum</p><h3>The long game continues.</h3><p>{momentum}</p></div>}{href&&<a className="ux-button mt-5" href={href}>Run it back</a>}</section>;
 }
 export function DuelAvatars({
   left,

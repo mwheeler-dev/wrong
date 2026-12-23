@@ -64,7 +64,7 @@ export default async function FriendsPage({
           <UIIcon name="users" />
         </Link>
       </header>
-      <nav className="ux-tabs mt-4" aria-label="Friends navigation">
+      {tab !== "friends" && <nav className="ux-tabs mt-4" aria-label="Friends navigation">
         {[
           ["friends", "Friends"],
           [
@@ -81,38 +81,15 @@ export default async function FriendsPage({
             {label}
           </Link>
         ))}
-      </nav>
+      </nav>}
       {tab === "friends" && (
         <>
-          <div className="mt-4 flex items-center justify-between">
-            <h2 className="text-lg">Today’s competition.</h2>
-            <p className="ux-sub">
-              {summaries.filter((p) => p!.todayCount > 0).length}/
-              {summaries.length} played
-            </p>
+          <div className="friends-counts mt-4 grid grid-cols-2 gap-2">
+            <div className="ux-dark"><UIIcon name="users" className="h-5 w-5 text-accent"/><p className="friends-count-value mt-3">{summaries.length}</p><p className="mt-2 text-sm text-paper/80">Friends</p></div>
+            <Link href="/friends?tab=requests" className="ux-feature lime"><UIIcon name="users" className="h-5 w-5"/><p className="friends-count-value mt-3">{incoming.length}</p><p className="mt-2 text-sm">New requests</p></Link>
           </div>
-          {summaries.length ? (
-            <div className="mt-4 grid grid-cols-4 gap-3">
-              {summaries.slice(0, 8).map((p) => (
-                <ProgressRing
-                  key={p!.id}
-                  label={p!.username}
-                  count={p!.todayCount}
-                  href={`/players/${p!.id}`}
-                />
-              ))}
-            </div>
-          ) : (
-            <EmptyPrompt
-              kind="users"
-              title="Recruit some questionable judgment."
-              body="Find your friends and see whose judgment holds up."
-              href="/friends?tab=find"
-              label="Find friends"
-            />
-          )}
-          <hr className="ux-divider" />
-          <div className="flex justify-between">
+          {!summaries.length && <EmptyPrompt kind="users" title="Recruit some questionable judgment." body="Find your friends and see whose judgment holds up." href="/friends?tab=find" label="Find friends"/>}
+          <div className="mt-4 flex justify-between">
             <h2 className="text-lg">Your competition</h2>
             <p className="ux-sub">{summaries.length} friends</p>
           </div>
@@ -160,6 +137,7 @@ export default async function FriendsPage({
                   </span>
                   <span>{p!.accuracy === null ? "—" : p!.accuracy + "%"}</span>
                 </div>
+                <div className="mt-2 flex justify-between text-xs text-muted"><span>Streak</span><span>Accuracy</span></div>
                 <div className="mt-3 h-1 rounded-full bg-[#eee]">
                   <div
                     className="h-full rounded-full bg-accent"
@@ -175,6 +153,7 @@ export default async function FriendsPage({
               </article>
             ))}
           </div>
+          {summaries.length > 0 && <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold">Today’s participation · {summaries.filter(p=>p!.todayCount>0).length}/{summaries.length} played</summary><div className="mt-4 grid grid-cols-4 gap-3">{summaries.slice(0,8).map(p=><ProgressRing key={p!.id} label={p!.username} count={p!.todayCount} href={`/players/${p!.id}`}/>)}</div></details>}
           {incoming.length > 0 && (
             <Link
               href="/friends?tab=requests"

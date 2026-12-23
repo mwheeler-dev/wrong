@@ -42,17 +42,6 @@ export function computeCalibration(
 // reflective ("Sharp call. Reality nods."), and sharp ("Reality pushes back.")
 // We avoid mean-spirited copy — the goal is psychological revelation, not insult.
 
-// Tone drives the row's bar color and verdict-pill color. Accuracy is the
-// headline (the user's "how often is reality on my side"), so the ladder
-// here rewards strong accuracy first and only flips to "bad" on either
-// genuinely low accuracy OR high-confidence overreach.
-//
-//   elite   - special green (lime). Confident AND accurate, or strong
-//             read at any confidence.
-//   good    - green. Solid accuracy regardless of confidence.
-//   ok      - amber. Above coin-flip but not dominant.
-//   bad     - red. Either accuracy < 55, or 80%+ confidence below 60%.
-//   neutral - no data / pre-threshold.
 type Tone = "elite" | "good" | "ok" | "bad" | "neutral";
 
 export type CalibrationVerdict = {
@@ -99,86 +88,9 @@ export function calibrationCopyFor(
   // running average that's still moving.
   const response = `Reality agreed ${accuracy}% of the time.`;
 
-  // ── Interpretation ladder ───────────────────────────────────────────
-  // Order matters. We evaluate top-down:
-  //   1. Per-confidence "elite" thresholds. These celebrate strong
-  //      accuracy at the right confidence level — including the
-  //      "underconfident" case (60% conf, ≥70% acc: "trust yourself
-  //      more"). Calibration gap, by itself, never produces a bad label
-  //      here; only weak accuracy or high-conf overreach does.
-  //   2. High-confidence danger. 80% or 90% conf below 60% accuracy is
-  //      always red — the wager is too big relative to the hit rate.
-  //   3. General accuracy buckets. ≥65 green, 55–64 amber, <55 red.
-  //      Confidence level no longer matters at this point — accuracy
-  //      carries the verdict.
-
-  // 1. Elite tier
-  if (level === 90 && accuracy >= 60) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Bold, but working.", line: "High confidence is paying off.", tone: "elite" },
-    };
-  }
-  if (level === 80 && accuracy >= 65) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Elite.", line: "Reality agrees often.", tone: "elite" },
-    };
-  }
-  if (level === 70 && accuracy >= 70) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Sharp.", line: "You’re reading reality well.", tone: "elite" },
-    };
-  }
-  if (level === 60 && accuracy >= 70) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Underconfident.", line: "Trust yourself more.", tone: "elite" },
-    };
-  }
-
-  // 2. High-confidence danger — overrides the general "≥55 is ok" rule
-  //    because an 85% wager on a 58% hit rate is not actually "ok".
-  if (level >= 90 && accuracy < 60) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Overconfident.", line: "Reality pushes back.", tone: "bad" },
-    };
-  }
-  if (level >= 80 && accuracy < 60) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Overconfident.", line: "Dial it back.", tone: "bad" },
-    };
-  }
-
-  // 3. General accuracy buckets
-  if (accuracy >= 65) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Strong.", line: "Reality agrees often.", tone: "good" },
-    };
-  }
-  if (accuracy >= 55) {
-    return {
-      lede,
-      response,
-      verdict: { label: "Competitive.", line: "You’re above coin-flip.", tone: "ok" },
-    };
-  }
-  return {
-    lede,
-    response,
-    verdict: { label: "Still learning.", line: "Reality is pushing back.", tone: "bad" },
-  };
+  if(total<10)return {lede,response,verdict:{label:"Developing evidence.",line:"This sample is descriptive, not a reliable pattern.",tone:"neutral"}};
+  const gap=accuracy-level;
+  return {lede,response,verdict:gap < -5 ? {label:"Overconfident.",line:`Accuracy is ${-gap} percentage points below stated confidence.`,tone:"bad"}:gap>5?{label:"Underconfident.",line:`Accuracy is ${gap} percentage points above stated confidence.`,tone:"ok"}:{label:"Well calibrated.",line:"Observed accuracy closely matches stated confidence.",tone:"good"}};
 }
 
 // ─── Top-level verdict (one-liner above the table) ──────────────────────
@@ -187,35 +99,8 @@ export function calibrationVerdict(rows: CalibrationRow[]): string {
   const withData = rows.filter(hasResolvedData);
   if (withData.length === 0) return "Reality hasn’t weighed in yet.";
 
-  const candidates = withData.filter((r) => r.total >= 3);
-  if (candidates.length === 0) return "Early evidence. More resolved calls are needed.";
-
-  // Lead with the best-performing bucket. Calibration gap is coaching;
-  // accuracy is the headline. Only call out the worst row when it's
-  // genuinely in trouble — high-confidence overreach (80%+ conf, <60%
-  // acc) or low accuracy regardless of confidence (<55%). Everything in
-  // between gets a neutral "you're above coin-flip" line instead of
-  // shame language.
-  const best = [...candidates].sort((a, b) => b.accuracy - a.accuracy)[0];
-  const worst = [...candidates].sort((a, b) => a.accuracy - b.accuracy)[0];
-
-  const worstIsBad =
-    worst.accuracy < 55 || (worst.level >= 80 && worst.accuracy < 60);
-
-  if (worstIsBad) {
-    const q = `${worst.total} resolved question${worst.total === 1 ? "" : "s"}`;
-    if (worst.level >= 80 && worst.accuracy < 60) {
-      return `You picked ${worst.level}% confidence on ${q}. Reality only agreed ${worst.accuracy}% of the time.`;
-    }
-    return `At ${worst.level}% confidence on ${q}, reality is pushing back — only ${worst.accuracy}% agreement.`;
-  }
-
-  if (best.accuracy >= 70) {
-    const q = `${best.total} resolved question${best.total === 1 ? "" : "s"}`;
-    return `Your ${best.level}% confidence picks land ${best.accuracy}% of the time on ${q}. Reality agrees often.`;
-  }
-
-  // Middle of the road — above coin-flip across the board, nothing
-  // standing out yet either way.
-  return "You’re above coin-flip across the board. Keep stacking reps.";
+  const candidates=withData.filter(r=>r.total>=10);
+  if(!candidates.length)return "Early evidence. More resolved calls are needed.";
+  const best=[...candidates].sort((a,b)=>Math.abs(a.gap)-Math.abs(b.gap))[0];
+  return `At ${best.level}% confidence, observed accuracy is ${best.accuracy}% across ${best.total} settled calls. Your closest match to reality so far.`;
 }

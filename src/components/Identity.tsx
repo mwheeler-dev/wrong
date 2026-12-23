@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { UIIcon, type IconName } from "./ApprovedUI";
+import Link from "next/link";
+import { DistinctionArt } from "./DistinctionArt";
+import { PromotionCeremony } from "./PromotionCeremony";
 import { RecordShare } from "./RecordShare";
 type Honor = {
   id: string;
+  key?: string;
   title: string;
   description: string;
   edition: string | null;
@@ -17,6 +20,10 @@ export function Identity({
   honors,
   eventId,
   memberSince,
+  accuracy = null,
+  standing = null,
+  streak = 0,
+  self = true,
 }: {
   username: string;
   rank: number;
@@ -25,6 +32,10 @@ export function Identity({
   honors: Honor[];
   eventId?: string;
   memberSince?: string;
+  accuracy?: number | null;
+  standing?: number | null;
+  streak?: number;
+  self?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false),
     [selected, setSelected] = useState<Honor | null>(null),
@@ -38,224 +49,145 @@ export function Identity({
       }
     } catch {}
   }, [eventId]);
-  const rankIcon: IconName = (
-    ["shield", "eye", "shield", "brain", "target", "crown"] as IconName[]
-  )[rank];
   const collection = [
     {
       id: "current-rank",
+      key: "current-rank",
       title,
       description:
-        rank === 0
-          ? "Entry rank. Build a resolved record to qualify for higher distinctions."
-          : `Current provisional competitive rank: ${title}. Earned through eligible Edge standing, accuracy, confidence calibration, and category breadth.`,
+        "Current competitive distinction. Eligibility follows the existing population, Edge, accuracy, breadth and calibration rules.",
       edition: null,
-      createdAt: new Date().toISOString(),
+      createdAt: "",
     },
     ...honors,
   ];
   return (
-    <section className="approved-ux mt-5 overflow-hidden rounded-[20px] border border-line">
-      <div className="bg-ink p-4 text-paper">
-        <div className="relative h-[210px] overflow-hidden">
-          <svg
-            viewBox="0 0 734 220"
-            className="absolute inset-0 h-full w-full"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden
-          >
-            <g stroke="#b8f000" opacity=".24" strokeWidth="2" fill="none">
-              {[
-                40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 440, 480, 520,
-              ].map((r) => (
-                <circle key={r} cx="580" cy="270" r={r} />
-              ))}
-              {[0, 70, 140, 210, 490, 560, 630, 700].map((x) => (
-                <path key={x} d={`M${x} 240 ${x + 250} -20`} />
-              ))}
-            </g>
-          </svg>
-          <p className="relative pt-1 text-[52px] font-extrabold text-accent">
-            Wrong.
-          </p>
-        </div>
-        <div className="mt-3 flex items-center gap-3">
-          <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-accent text-5xl text-ink">
-            {username[0]?.toUpperCase()}
-          </span>
+    <section className="identity-collection">
+      <div className="identity-hero">
+        <div className="identity-header">
+          <span className="identity-avatar">{username[0]?.toUpperCase()}</span>
           <div>
-            <p className="break-all text-xl font-semibold">@{username}</p>
-            <h2 className="mt-2 flex items-center gap-2 text-base text-accent">
-              <UIIcon name={rankIcon} className="h-4 w-4" />
-              {title}.
-            </h2>
-            {memberSince && (
-              <p className="mt-2 text-xs text-paper/70">
-                Member since{" "}
-                {new Date(memberSince).toLocaleDateString("en-US", {
-                  month: "long",
-                  year: "numeric",
-                  timeZone: "UTC",
-                })}
-              </p>
-            )}
+            <h1>{self ? "Your identity." : "@" + username}</h1>
+            <p className="text-accent">{title}</p>
+            <span className="identity-handle">@{username}</span>
           </div>
-        </div>
-        <hr className="ux-divider" />
-        <div className="flex justify-between gap-2">
-          <h3 className="text-sm !font-bold">Distinctions</h3>
-          <p className="text-xs text-paper/70">{collection.length} earned</p>
-        </div>
-        <div className="mt-4 flex flex-wrap items-start gap-2">
-          {(expanded ? collection : collection.slice(0, 10)).map((h, i) => (
-            <button
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#555] ${
-                i === 0
-                  ? "border-accent bg-accent text-ink"
-                  : "bg-[#222] text-accent"
-              }`}
-              key={h.id}
-              aria-label={h.title}
-              onClick={() => setSelected(h)}
+          {self && (
+            <Link
+              href="/dashboard/account"
+              aria-label="Account settings"
+              className="identity-settings"
             >
-              <UIIcon
-                name={
-                  i === 0
-                    ? rankIcon
-                    : (
-                        [
-                          "trophy",
-                          "compass",
-                          "flame",
-                          "shield",
-                          "eye",
-                          "crown",
-                          "target",
-                          "swords",
-                          "bolt",
-                        ] as IconName[]
-                      )[(i - 1) % 9]
+              <svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <path d="m9 3-1 3-3 1-2 4 2 3v4l4 3 3-1 3 1 4-3v-4l2-3-2-4-3-1-1-3Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </Link>
+          )}
+        </div>
+        <p className="ux-kicker identity-edge-label">Lifetime Edge</p>
+        <strong className="identity-edge">
+          {edge > 0 ? "+" : ""}
+          {edge.toLocaleString("en-US")}
+        </strong>
+        <div className="identity-metrics">
+          {[
+            [accuracy == null ? "—" : accuracy + "%", "Accuracy"],
+            [standing == null ? "—" : "#" + standing, "Standing"],
+            [streak, "Day streak"],
+          ].map(([value, label]) => (
+            <div key={label}>
+              <strong>{value}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="distinction-collection">
+        <div className="flex items-center justify-between">
+          <h2>Distinctions</h2>
+          <Link href="/distinctions">Collection</Link>
+        </div>
+        <div className="distinction-badges">
+          {(expanded ? collection : collection.slice(0, 10)).map((h) => (
+            <button
+              key={h.id}
+              onClick={() => setSelected(h)}
+              aria-label={h.title}
+            >
+              <DistinctionArt
+                rank={rank}
+                achievementKey={
+                  h.id === "current-rank" ? undefined : (h.key ?? h.id)
                 }
               />
             </button>
           ))}
-          {collection.length > 10 && (
+          {collection.length > 10 ? (
             <button
-              className="h-11 min-w-11 rounded-xl bg-[#222] px-2 font-bold"
+              className="collection-expand"
               onClick={() => setExpanded(!expanded)}
             >
-              {expanded ? "Less" : `+${collection.length - 10}`}
+              {expanded ? "Less" : "+" + (collection.length - 10)}
             </button>
+          ) : (
+            <Link
+              className="distinction-locked"
+              href="/distinctions"
+              aria-label="Explore upcoming distinctions"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="28"
+                height="28"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5Z" />
+                <circle cx="12" cy="15" r="1" />
+              </svg>
+            </Link>
           )}
         </div>
-        <div className="mt-3 rounded-2xl bg-[#222] p-3">
-          <p className="text-lg font-semibold text-accent">
-            {selected?.title ?? title}
-          </p>
-          <p className="mt-2 text-xs text-paper/75">
-            {selected?.description ?? collection[0].description}
-          </p>
-          {selected && selected.id !== "current-rank" && (
-            <p className="mt-2 text-xs text-paper/60">
-              Earned {new Date(selected.createdAt).toLocaleDateString()}
-              {selected.edition ? " · " + selected.edition : ""}
-            </p>
-          )}
-        </div>
-        <button
-          className="mt-3 text-xs text-paper/60 underline"
-          onClick={() => setCeremony(true)}
-        >
-          Replay promotion
-        </button>
-      </div>
-      <div className="bg-paper p-4">
-        <p className="text-[48px] font-semibold leading-none">
-          {edge > 0 ? "+" : ""}
-          {edge.toLocaleString("en-US")}
+        <p>
+          {selected
+            ? selected.description
+            : "Your earned distinctions and upcoming milestones."}
         </p>
-        <p className="ux-sub mt-3">Lifetime Edge</p>
-        <RecordShare
-          title="The Record"
-          metric={`${edge > 0 ? "+" : ""}${edge}`}
-          context={`${title} · lifetime Edge`}
-          username={username}
-          punchline={
-            edge > 0
-              ? "Confidence met reality. Reality kept the receipts."
-              : edge < 0
-              ? "The record is public. The comeback is pending."
-              : "Every record starts somewhere."
-          }
-        />
+        {selected && selected.id !== "current-rank" && (
+          <small>
+            {selected.title} · Earned{" "}
+            {new Date(selected.createdAt).toLocaleDateString("en-US", {
+              timeZone: "UTC",
+            })}
+          </small>
+        )}
+        {selected&&<div className="identity-collection-actions">
+          <button onClick={() => setCeremony(true)}>Replay promotion</button>
+          <RecordShare
+            title={title}
+            metric={`${edge > 0 ? "+" : ""}${edge}`}
+            context="Lifetime Edge"
+            username={username}
+            punchline="Reality recognizes the record."
+          />
+        </div>}
       </div>
       {ceremony && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="promotion-title"
-          className={`rank-ceremony rank-${rank} fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-ink p-6 text-center text-paper`}
-        >
-          <div aria-hidden className="rank-ring" />
-          <div aria-hidden className="rank-ring rank-ring-two" />
-          {Array.from({ length: 8 + rank * 4 }, (_, i) => (
-            <i
-              key={i}
-              className="rank-fragment"
-              style={
-                {
-                  "--angle": `${(i * 360) / (8 + rank * 4)}deg`,
-                  "--delay": `${i * 0.04}s`,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-          <p className="relative label text-accent">Competitive distinction</p>
-          <span
-            aria-hidden
-            className="rank-insignia relative my-8 text-8xl text-accent"
-          >
-            <svg
-              viewBox="0 0 140 170"
-              className="h-44 w-40 drop-shadow-[0_0_20px_#b8f00055]"
-            >
-              <path
-                d="M70 4 8 30l9 75q15 35 53 60 38-25 53-60l9-75Z"
-                fill="#0a0a0a"
-                stroke="#b8f000"
-                strokeWidth="3"
-              />
-              <UIIcon
-                name={rankIcon}
-                x="40"
-                y="55"
-                width="60"
-                height="60"
-                className="text-accent"
-              />
-            </svg>
-          </span>
-          <h2
-            id="promotion-title"
-            className="relative text-3xl font-extrabold uppercase text-accent sm:text-4xl"
-          >
-            {title}
-          </h2>
-          <p className="relative mt-3 text-paper/75">
-            {edge > 0 ? "+" : ""}
-            {edge} Edge · provisional current rank
-          </p>
-          <button
-            autoFocus
-            className="btn-accent relative mt-8"
-            onClick={() => setCeremony(false)}
-          >
-            Continue
-          </button>
-          <p className="relative mt-6 text-2xl font-extrabold text-accent">
-            Wrong.
-          </p>
-        </div>
+        <PromotionCeremony
+          rank={rank}
+          title={title}
+          onClose={() => setCeremony(false)}
+        />
       )}
     </section>
   );

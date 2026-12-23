@@ -24,6 +24,11 @@ async function main(){
   const q=await db.question.upsert({where:{id:`wg09-preview-live-${i}`},update:{},create:{id:`wg09-preview-live-${i}`,text:examples[i],category:['Science','Sports','Entertainment','Culture'][i%4],resolutionCriteria:'Isolated preview fixture only. No production outcome will be asserted.',publishDate:new Date(+now-60000),closesToPredictionsAt:new Date(+now+7*86400000),resolutionDate:new Date(+now+8*86400000)}});
   if(i>=2) await db.prediction.upsert({where:{userId_questionId:{userId:b,questionId:q.id}},update:{},create:{userId:b,questionId:q.id,answer:i%2?'YES':'NO',confidence:70}});
  }
- console.log('Isolated WG09–11 preview fixtures ready. No production data used.');
+ const evidence=await db.user.upsert({where:{email:'evidence@preview.invalid'},update:{},create:{username:'preview_evidence',name:'Isolated QA evidence',email:'evidence@preview.invalid',passwordHash,timezone:'America/New_York',playIntroStartedAt:now}});
+ const monday=new Date(now);monday.setUTCHours(0,0,0,0);monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));const settled=new Date(+monday-3*86400000);
+ for(const [confidence,n,correct] of [[60,15,8],[70,12,8],[80,11,7]])for(let i=0;i<n;i++){const id=`wg12-evidence-${confidence}-${i}`;await db.question.upsert({where:{id},update:{},create:{id,text:`QA evidence: scheduled test event ${confidence}-${i}`,category:'Sports',resolutionCriteria:'Synthetic QA evidence only. Never a production outcome.',publishDate:new Date(+settled-86400000),resolutionDate:settled,status:'RESOLVED',correctAnswer:i<correct?'YES':'NO'}});await db.prediction.upsert({where:{userId_questionId:{userId:evidence.id,questionId:id}},update:{},create:{userId:evidence.id,questionId:id,answer:'YES',confidence,score:scoreFor('YES',i<correct?'YES':'NO',confidence as Confidence),createdAt:new Date(+settled-3600000),resolvedAt:settled,reflection:{create:{reasoning:['intuition']}}}});}
+ const team=await db.team.upsert({where:{id:'wg12-preview-squad'},update:{},create:{id:'wg12-preview-squad',name:'QA Squad',emblem:'shield',size:3,ownerId:a,createdAt:new Date(+yesterday-86400000)}});
+ for(const u of users)await db.teamMember.upsert({where:{teamId_userId_season:{teamId:team.id,userId:u.id,season:now.toISOString().slice(0,7)}},update:{},create:{teamId:team.id,userId:u.id,season:now.toISOString().slice(0,7),division:'SQUAD',joinedAt:new Date(+yesterday-86400000)}});
+ console.log('Isolated WG12–14 preview fixtures ready. No production data used.');
 }
 main().finally(()=>db.$disconnect());

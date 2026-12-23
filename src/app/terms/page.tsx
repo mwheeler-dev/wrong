@@ -51,7 +51,7 @@ export default function TermsPage() {
 
       <LegalSection title="User-generated content" id="content">
         <p>
-          Wrong. lets you submit predictions and short reflections.{" "}
+          Wrong. lets you submit predictions and structured reasoning selections.{" "}
           <strong>You retain ownership of what you write.</strong> By submitting
           content, you grant Wrong. a non-exclusive, worldwide, royalty-free
           license to use, store, display, and process it for the purpose of

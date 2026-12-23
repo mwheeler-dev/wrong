@@ -80,7 +80,30 @@ Identity Crisis|This is not the person we recruited.|The record has changed its 
 Fraud Department|Your credentials are under review.|The squad’s bold claims have entered an audit.|The confidence certificates need verification.|Several all-in calls have failed inspection.|The outcomes have requested supporting documents.
 Terms & Conditions|Correct, but legally noncommittal.|The confidence came with a carefully worded clause.|Every call has kept its liability modest.|The hedge is doing considerable legal work.|Right often enough. Certain only to sixty percent.
 Group Chat Leak|Nobody post this. Actually, post this.|The unanimous miss has escaped the chat.|A shared wrong answer with export potential.|The group statement did not survive verification.|The screenshot has several signatories.
-Villain Arc|You should’ve been nicer when they were losing.|The old underdog has stopped accepting apologies.|The bottom of the board has sent a replacement.|The comeback has become everyone else’s problem.|The former losing record has acquired a lead.`;
+Villain Arc|You should’ve been nicer when they were losing.|The old underdog has stopped accepting apologies.|The bottom of the board has sent a replacement.|The comeback has become everyone else’s problem.|The former losing record has acquired a lead.
+Passenger Princess|The team has arranged transportation.|The contribution chart has a reserved seat.|Enjoying the journey. Light on the luggage.|Someone else packed the Edge.|The scoreboard knows who is driving.
+Hostage Situation|The squad is waiting.|One unfinished round. Several witnesses.|The last checkmark has become a team event.|Your lineup is one player away.|A full squad, waiting on the final calls.
+Loud & Wrong|The confidence arrived before the evidence.|A very certain answer met a very different outcome.|The boldest call needs a correction.|Certainty has requested an edit.|The result has declined the confident proposal.
+Source: Trust Me Bro|No sources. No explanation. Unfortunately correct.|Your gut has submitted the receipts.|The instinct came with a record.|No bibliography. Several confirmed outcomes.|Intuition has something to put on its résumé.
+Academic Probation|The recent record needs office hours.|Reality has returned the assignment.|Several answers require a revision.|The gradebook would like a conversation.|A rough run. The next call is still yours.
+Democracy Has Failed|Everyone agreed. Nobody was right.|The group vote has lost its case.|Unanimous approval did not change the outcome.|A whole room signed the wrong answer.|Consensus has requested a recount.
+Rent Free|At least start charging rent.|The last five matchups have a familiar owner.|This rivalry has a recurring landlord.|The record keeps renewing the lease.|Another win. Same forwarding address.
+Generational Beef|The rivalry has developed a filing system.|Several seasons. Still no agreement.|The old argument has fresh receipts.|This matchup has a longer memory than the chat.|The disagreement survived another calendar page.
+Fraud Watch|The confidence and results need to talk.|Reality is checking the references.|The bold calls have attracted an audit.|The record has questions about the certainty.|The receipts are reviewing the résumé.
+Called Out|A friend thinks they know better than you.|A familiar opinion has issued a challenge.|Someone wants that disagreement on the record.|The invitation comes with something to prove.|Your friend has requested a competitive second opinion.
+Fresh Start|The comeback starts today.|A new streak needs one completed round.|The calendar has room for a return.|Today is a perfectly good opening argument.|Your next checkmark is still available.
+Sparked|A good thing has started.|One completed day deserves another.|The habit has its first receipts.|A small streak with somewhere to go.|The next round keeps it moving.
+Heating Up|Don’t ruin a good thing.|The calendar is developing a pattern.|Your attendance has become consistent.|Several days of putting judgment on record.|This streak has a little momentum.
+On Fire|This is getting serious.|The calendar has stopped looking surprised.|Consistency has a substantial paper trail.|A long run of showing up with opinions.|Your daily round has become an appointment.
+Round Complete|Your calls are locked. Reality gets the next word.|The daily argument is officially submitted.|You showed up. The outcomes get their turn next.|Every available call has your answer.|Today’s judgment is on record. Results come later.
+Confirmed Correct|Confidence. With supporting evidence.|The answer held up when reality arrived.|A correct call with a settled receipt.|The outcome agreed with your position.|Your side of the prediction has the evidence.
+Confirmed Miss|The record includes the misses.|Reality has submitted a correction.|This receipt belongs to the other answer.|The outcome disagreed. The record stays honest.|A miss is part of the evidence too.
+Rivalry Victory|The argument has a settled score.|Your Edge won this matchup.|A competitive result with a confirmed receipt.|The matchup landed on your side.|This round of the rivalry is yours.
+Promotion Notice|Reality recognizes the record.|Your competitive distinction has changed.|The new insignia belongs to your record.|Your judgment has earned a new introduction.|There is a new distinction to revisit.
+Resolved Notice|The receipts are in.|Confirmed outcomes are waiting in your record.|Reality has finished this part of the argument.|Your settled calls have new evidence.|The outcomes are ready to review.
+Overconfidence Remark|Confidence got ahead of the evidence.|The certainty was stronger than the hit rate.|Your confidence and accuracy have a gap to discuss.|The numbers have a different level of certainty.|The receipts came in below the confidence.
+Underconfidence Remark|You gave yourself too little credit.|The results cleared your stated confidence.|Your accuracy had more conviction than your confidence.|The receipts outperformed the expectation.|You may have undersold the judgment.
+Team Invitation|Your next lineup has an opening.|Someone wants your judgment on the team.|A shared emblem is waiting for your answer.|The roster has sent you an invitation.|Your next alliance has a place available.`;
 export const SCENARIOS = editorial.split("\n").map((line, index) => {
   const [name, ...variants] = line.split("|");
   return {
@@ -89,7 +112,7 @@ export const SCENARIOS = editorial.split("\n").map((line, index) => {
     variants,
     negative: new Set([
       1, 14, 15, 20, 22, 31, 52, 55, 56, 60, 61, 62, 63, 64, 65, 66, 67, 68, 72,
-      75, 76, 77, 78, 79,
+      75, 76, 77, 78, 79, 81, 83, 85, 86, 87, 88, 89,
     ]).has(index + 1),
   };
 });
@@ -98,13 +121,13 @@ export function selectScenario(
   facts: ScenarioFacts,
   seed: number,
   allowTeasing: boolean,
-  recent: number[] = []
+  recent: number[] = [],
 ) {
   const eligible = SCENARIOS.filter(
     (s) =>
       facts[s.id] === true &&
       (!s.negative || allowTeasing) &&
-      !recent.includes(s.id)
+      !recent.includes(s.id),
   );
   if (!eligible.length) return null;
   const s = eligible[Math.abs(seed) % eligible.length];
@@ -115,4 +138,27 @@ export function selectScenario(
         s.variants.length
     ],
   };
+}
+
+/** Event facts are explicit; absent evidence never qualifies a scenario. */
+export function momentCopy(
+  kind: "challenge" | "waiting" | "intuition" | "rivalry",
+  eventId: string,
+  day: string,
+  allowTeasing = false,
+) {
+  const id = { challenge: 90, waiting: 82, intuition: 84, rivalry: 87 }[kind];
+  const seed = [...(eventId + day)].reduce(
+    (n, c) => (n * 31 + c.charCodeAt(0)) >>> 0,
+    17,
+  );
+  // Rivalry teasing is selected only by callers after checking their preferences.
+  return selectScenario({ [id]: true }, seed, allowTeasing)?.copy ?? "";
+}
+
+export function authoredCopy(name:string,eventKey:string){
+ const scenario=SCENARIOS.find(s=>s.name===name&&!s.negative);
+ if(!scenario)return '';
+ const seed=[...eventKey].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,17);
+ return selectScenario({[scenario.id]:true},seed,false)?.copy??'';
 }

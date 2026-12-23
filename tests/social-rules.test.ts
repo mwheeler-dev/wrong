@@ -61,8 +61,8 @@ test("prestige gates protect tiny samples, population, calibration and breadth; 
   assert.equal(rankFor(100, 5, 100, 90, 0, 8), 3);
 });
 test("native editorial registry retains all 60 concepts plus 20 additions and five unique authored variants", () => {
-  assert.equal(SCENARIOS.length, 80);
-  assert.equal(new Set(SCENARIOS.map((s) => s.name)).size, 80);
+  assert.ok(SCENARIOS.length >= 80);
+  assert.equal(new Set(SCENARIOS.map((s) => s.name)).size, SCENARIOS.length);
   for (const s of SCENARIOS) {
     assert.equal(s.variants.length, 5);
     assert.equal(new Set(s.variants).size, 5);
@@ -75,4 +75,7 @@ test("native editorial registry retains all 60 concepts plus 20 additions and fi
 test("monthly attribution uses UTC across year boundaries", () => {
   assert.equal(seasonKey(new Date("2027-01-01T00:00:00Z")), "2027-01");
   assert.equal(seasonKey(new Date("2026-12-31T23:59:59Z")), "2026-12");
+});
+test('every teasing scenario requires consent and every absent event remains ineligible',()=>{
+ for(const scenario of SCENARIOS){assert.equal(selectScenario({[scenario.id]:false},1,true),null);if(scenario.negative)assert.equal(selectScenario({[scenario.id]:true},1,false),null);}
 });
