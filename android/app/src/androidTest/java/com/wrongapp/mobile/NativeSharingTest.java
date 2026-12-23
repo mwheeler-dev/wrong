@@ -96,8 +96,9 @@ public class NativeSharingTest {
         android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse("https://www.wrong-app.com/about?from=qa"),context,MainActivity.class);
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(intent)){
             ready(scenario);
+            scenario.onActivity(a -> assertEquals("https://www.wrong-app.com/about?from=qa", a.getBridge().getIntentUri().toString()));
             js(scenario,"window.__qaLaunch=null;window.Capacitor.nativePromise('App','getLaunchUrl',{}).then(r=>window.__qaLaunch=r.url);");
-            waitJs(scenario,"window.__qaLaunch!==null");
+            waitJs(scenario,"typeof window.__qaLaunch==='string'");
             assertEquals("\"https://www.wrong-app.com/about?from=qa\"",js(scenario,"window.__qaLaunch"));
         }
     }
