@@ -11,7 +11,9 @@ The inbox captures exercise empty and populated states with private QA fixtures.
 | Gameplay and approved navigation | /play | ../../release/wg15-16/store/02-gameplay.png | Actual YES/80% selection, timer and lock action rendered |
 | Share Studio | Contextual Share actions | ../../release/wg15-16/store/10-share-studio.png | Browser/native cancellation and PNG export checks retained |
 
-Android build and lint passed in Actions run 51386891680. Five of six emulator checks passed; cold-start URL verification was corrected to await an actual string and assert the native intent. Rerun 51407784452 is pending; do not treat native verification as complete until it passes.
+Android compile, lint and all six emulator checks passed in [Actions run 51409286595](https://github.com/mwheeler-dev/wrong/actions/runs/51409286595). The cold-start check asserts the retained native intent and exact App.getLaunchUrl response across remote document navigation. PR6 contains the test-only correction; application runtime code is unchanged.
+
+Web production release 8cbc4c822d524cddff2b2fc6ad705d66a6c227bd deployed successfully as Railway deployment d115caab-dbfc-4396-8c61-ac99ec2249a6. Production smoke: /about and login return URL HTTP200, no preview banner; /api/notifications/devices HTTP200 with configured:false, signedIn:false, pushEnabled:false; assetlinks HTTP200 with empty association list until certificate configuration. Worker logs confirm configured:false, sent:0.
 
 Production backup: 26a8ab69-7158-417d-8ecb-58037e437b4f, completed before additive schema changes. Reviewed SQL creates only new notification settings/device/delivery/lease tables, indexes and their foreign keys. Rollback retains these additive tables and restores the preceding web deployment.
 
