@@ -34,7 +34,7 @@ model Question {
   category              String
   resolutionCriteria    String
   sourceUrl             String?
-  // PENDING | RESOLVED
+  // PENDING | RESOLVED | DRAFT (returned to editorial review)
   status                String       @default("PENDING")
   // YES | NO | null
   correctAnswer         String?
@@ -50,6 +50,8 @@ model Question {
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   predictions           Prediction[]
+  editorialDraft        EditorialQuestionDraft?
+  outcomeReview         QuestionOutcomeReview?
 
   @@index([status, publishDate])
 }
@@ -374,4 +376,87 @@ model PasswordReset {
   requestedAt DateTime
   expiresAt DateTime
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Generated questions stay private until an admin explicitly approves them.
+model EditorialQuestionDraft {
+  id                    String   @id @default(cuid())
+  status                String   @default("DRAFT")
+  fingerprint           String   @unique
+  text                  String
+  category              String
+  resolutionCriteria    String
+  sourceUrl             String?
+  context               String?
+  contextSourceUrl      String?
+  contextSourceResearched Boolean @default(false)
+  trendingSource        String?
+  subjectKey            String?
+  storyKey              String?
+  researchSlot          String?
+  publishDate           DateTime
+  closesToPredictionsAt DateTime
+  resolutionDate        DateTime
+  questionId            String?  @unique
+  question              Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  reviewedAt            DateTime?
+  reviewedBy            String?
+  @@index([status, createdAt])
+}
+
+// Durable evidence receipt, tied to the exact version researched.
+model QuestionOutcomeReview {
+  questionId       String @id
+  question         Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionVersion  DateTime
+  state            String
+  answer           String?
+  reason           String
+  sourceUrl        String?
+  checkedAt        DateTime
+  nextCheckAt      DateTime?
+  approvedAt       DateTime?
+  approvedBy       String?
+  attempts         Int @default(1)
+  updatedAt        DateTime @updatedAt
+  @@index([state, nextCheckAt])
+}
+
+// Singleton settings and durable cross-process lease for paid AI work.
+model QuestionOpsSettings {
+  id                  String @id @default("default")
+  enabled             Boolean @default(true)
+  dailyTarget         Int @default(10)
+  reserveTarget       Int @default(20)
+  lastGenerationAt    DateTime?
+  lastResearchAt      DateTime?
+  lastCycleAt         DateTime?
+  workerHeartbeatAt   DateTime?
+  leaseUntil          DateTime?
+  leaseToken          String?
+  updatedAt           DateTime @updatedAt
+}
+
+// Manual and automatic requests are persistent; browser refreshes cannot lose them.
+model QuestionOpsJob {
+  id           String @id @default(cuid())
+  kind         String
+  status       String @default("QUEUED")
+  payload      Json
+  requestedBy  String?
+  createdAt    DateTime @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  result       String?
+  @@index([status, createdAt])
+  @@index([kind, createdAt])
+}
+
+model QuestionOpsActivity {
+  id        String @id @default(cuid())
+  message   String
+  createdAt DateTime @default(now())
+  @@index([createdAt])
 }
