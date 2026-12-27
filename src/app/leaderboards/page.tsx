@@ -128,7 +128,7 @@ export default async function Boards({
         <p className="label text-accent">Your Edge</p>
         <div className="mt-3 flex items-end justify-between gap-3">
           <p className="board-hero-edge">{formatEdge(own?.score ?? 0)}</p>
-          <div className="board-hero-standing"><strong>{ownRank?`#${ownRank}`:'—'}</strong><span>{ownRank===1?'Leading the pack.':ownRank?`of ${rows.length} players`:'Make your first call.'}</span></div>
+          <div className="board-hero-standing"><strong>{ownRank?`#${ownRank}`:'—'}</strong><span>{ownRank===1?'Leading the pack.':ownRank?`of ${rows.length} players`:'Awaiting a settled call.'}</span></div>
         </div>
         <SlidingTabs
           aria-label="Board scope"
