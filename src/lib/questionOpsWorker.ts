@@ -97,7 +97,7 @@ async function checkDue(ids:string[]|undefined,token:string){
 }
 async function reserve(now:Date){
  const [drafts,scheduled]=await Promise.all([
- prisma.editorialQuestionDraft.count({where:{status:"DRAFT",closesToPredictionsAt:{gt:new Date(+now+2*3600000)}}),
+ prisma.editorialQuestionDraft.count({where:{status:"DRAFT",closesToPredictionsAt:{gt:new Date(+now+2*3600000)}}}),
  prisma.question.findMany({where:{status:"PENDING",publishDate:{gt:now}},select:{status:true,publishDate:true,closesToPredictionsAt:true,resolutionDate:true}})]);
  return drafts+scheduled.filter(q=>q.publishDate<closesAt(q)).length;
 }

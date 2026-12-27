@@ -10,7 +10,10 @@ test("usernames normalize case; reject short, oversized, non-ASCII and unsafe ha
   assert.equal(isValidUsername("a".repeat(8)), true);
   assert.equal(isValidUsername("a".repeat(24)), true);
   assert.equal(normalizeUsername({ username: "a".repeat(8) }), "");
-  assert.equal(publicUsername({ id: "opaqueid", username: null }), "player_opaqueid");
+  const fallback = publicUsername({ id: "opaqueid", username: null });
+  assert.match(fallback, /^player_[a-z0-9]{10}$/);
+  assert.equal(publicUsername({ id: "opaqueid", username: null }), fallback);
+  assert.notEqual(fallback, "player_opaqueid");
   assert.equal(publicUsername({ id: "opaqueid", username: "chosenname" }), "chosenname");
 });
 
