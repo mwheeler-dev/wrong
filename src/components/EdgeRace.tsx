@@ -36,12 +36,23 @@ export function EdgeRace({
     min = Math.min(0, ...all),
     max = Math.max(1, ...all),
     range = max - min || 1;
-  const W = 700,
-    H = 350,
-    pad = 20;
-  const x = (i: number) =>
-      pad + (i / Math.max(1, dates.length - 1)) * (W - pad * 2),
-    y = (score: number) => H - pad - ((score - min) / range) * (H - pad * 2);
+  const W = 700, H = 350, pad = 20, left = 76, right = 28;
+  const day = (date: string) => Date.parse(date + "T12:00:00Z");
+  const span = dates.length > 1 ? day(dates.at(-1)!) - day(dates[0]) : 0;
+  const x = (i: number) => span
+    ? left + ((day(dates[i]) - day(dates[0])) / span) * (W - left - right)
+    : (left + W - right) / 2;
+  const y = (score: number) => H - pad - ((score - min) / range) * (H - pad * 2);
+  const seriesColor = (id: string, i: number) =>
+    id === ownId ? "#b8f000" : ["#fff","#999","#61cbe8","#e7c574"][i%4];
+  const dateLabel = (date: string) => new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
+    month: "short", day: "numeric", timeZone: "UTC",
+  });
+  const labeledDates = dates.reduce<number[]>((indices, _, i) => {
+    if (i === 0 || i === dates.length - 1) indices.push(i);
+    else if (x(i) - x(indices.at(-1) ?? 0) >= 105 && x(dates.length - 1) - x(i) >= 105) indices.push(i);
+    return indices;
+  }, []);
   const own = values.find((v) => v.s.id === ownId),
     ownScore = own?.points.at(-1)?.score ?? 0,
     leader = values.length ? Math.max(...values.map((v) => v.points.at(-1)?.score ?? 0)) : 0;
@@ -70,21 +81,18 @@ export function EdgeRace({
           role="img"
           aria-label="Cumulative resolved Edge history"
         >
-          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-            <line
-              x1={pad}
-              x2={W - pad}
-              y1={pad + t * (H - pad * 2)}
-              y2={pad + t * (H - pad * 2)}
-              key={t}
-              stroke="#444"
-              strokeWidth="2"
-              strokeDasharray="6 8"
-            />
-          ))}
+          {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+            const gridY = pad + t * (H - pad * 2);
+            return <g key={t}>
+              <line x1={left} x2={W-right} y1={gridY} y2={gridY}
+                stroke="#444" strokeWidth="2" strokeDasharray="6 8"/>
+              <text x={left - 9} y={gridY + 5} fill="#aaa" fontSize="16" textAnchor="end">
+                {formatEdge(Math.round(max - t * range))}
+              </text>
+            </g>;
+          })}
           {values.map((v, i) => {
-            const color =
-              v.s.id === ownId ? "#b8f000" : ["#fff","#999","#61cbe8","#e7c574"][i%4];
+            const color = seriesColor(v.s.id, i);
             return (
               <g key={v.s.id}>
                 {v.s.id === ownId && (
@@ -109,29 +117,15 @@ export function EdgeRace({
               </g>
             );
           })}
-          {dates.map((date, i) =>
-            i === 0 || i === dates.length - 1 || dates.length <= 7 ? (
-              <text
-                key={date}
-                x={x(i)}
-                y={H + 25}
-                fill="#aaa"
-                fontSize="16"
-                textAnchor="middle"
-              >
-                {dates.length <= 7
-                  ? new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
-                      weekday: "narrow",
-                      timeZone: "UTC",
-                    })
-                  : date.slice(5)}
-              </text>
-            ) : null
-          )}
+          {labeledDates.map(i => <text key={dates[i]} x={x(i)} y={H+25}
+            fill="#aaa" fontSize="16" textAnchor={dates.length === 1 ? "middle" : i === 0 ? "start" : i === dates.length-1 ? "end" : "middle"}>
+            {dateLabel(dates[i])}
+          </text>)}
         </svg>
       ) : (
         <p className="my-8 ux-sub">The race begins when your calls settle.</p>
       )}
+      <p className="mt-2 text-xs text-paper/70">Cumulative Edge · {dates[0]?.slice(0,4)}{dates.at(-1)?.slice(0,4)!==dates[0]?.slice(0,4) ? "–"+dates.at(-1)?.slice(0,4) : ""}</p>
       <p className="race-readout" aria-live="polite">{selected?`${selected.name} · ${selected.date} · ${formatEdge(selected.score)} Edge`:"Tap a point to inspect the record."}</p>
       <div className="mt-4 space-y-4">
         {values.map((v, i) => (
@@ -140,8 +134,7 @@ export function EdgeRace({
               <i
                 className="mr-2 inline-block h-2 w-2 rounded-full"
                 style={{
-                  background:
-                    v.s.id === ownId ? "#b8f000" : i === 0 ? "white" : "#777",
+                  background: seriesColor(v.s.id, i),
                 }}
               />
               {v.s.id === ownId ? "You" : v.s.username}

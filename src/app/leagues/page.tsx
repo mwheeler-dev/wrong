@@ -147,7 +147,7 @@ export default async function Leagues({
         : null,
     identity = user ? await playerSummary(user.id) : null;
   const href = (m: string, v = "") =>
-    `/leagues?mode=${m}&season=${season}${v ? "&view=" + v : ""}`;
+    `/leagues?mode=${m}&season=${season}${m === "squads" && size !== 3 ? "&size=" + size : ""}${v ? "&view=" + v : ""}`;
   const [archiveMemberships,archiveCalls]=user?await Promise.all([prisma.teamMember.findMany({where:{userId:user.id},select:{season:true},distinct:["season"]}),prisma.prediction.findMany({where:{userId:user.id,score:{not:null},resolvedAt:{not:null}},select:{resolvedAt:true}})]):[[],[]];
   const archiveSeasons=[...new Set([seasonKey(),...archiveMemberships.map(m=>m.season),...archiveCalls.map(p=>seasonKey(p.resolvedAt!))])].sort().reverse();
   return (
@@ -264,7 +264,7 @@ export default async function Leagues({
             className="ux-button mt-4"
             href={
               !user
-                ? `/signup?next=${encodeURIComponent(href(mode))}`
+                ? `/signup?next=${encodeURIComponent(href(mode, mode === "solo" ? "" : "create"))}`
                 : mode === "solo"
                 ? "/play"
                 : href(mode, "create")
@@ -430,7 +430,7 @@ export default async function Leagues({
               kind="shield"
               title={season<seasonKey()?"History hasn’t been written yet.":mode==="duos"?"Two heads are allegedly better.":"Going solo?"}
               body="Build a squad or join forces with a friend."
-              href={user ? href(mode, "create") : "/signup?next=/leagues"}
+              href={user ? href(mode, "create") : `/signup?next=${encodeURIComponent(href(mode, "create"))}`}
               label="Create a team"
             />
           )}
@@ -470,7 +470,7 @@ export default async function Leagues({
         {(mode === "solo"
           ? !stats.some((s) => s.accuracy !== null)
           : !activity?.categories.length) && (
-          <ExperienceEmpty kind="collective" compact/>
+          <ExperienceEmpty kind={mode === "solo" ? "calibration" : "collective"} compact/>
         )}
       </div>
       {mode === "solo" && (

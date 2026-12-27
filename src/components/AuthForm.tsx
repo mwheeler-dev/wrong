@@ -1,19 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { safeReturn } from "@/lib/social/rules";
+import { authHref, authReturnPath } from "@/lib/auth-return";
 
 type Mode = "login" | "signup";
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({ mode, destination }: { mode: Mode; destination?: string }) {
   const router = useRouter();
-  const [next, setNext] = useState<string | null>(null);
-  useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get("next");
-    if (value) setNext(safeReturn(value));
-  }, []);
+  const next = authReturnPath(destination);
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,7 +21,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const isSignup = mode === "signup";
   const title = isSignup ? "Make your account." : "Welcome back.";
   const cta = isSignup ? "Create account" : "Sign in";
-  const altHref = (isSignup ? "/login" : "/signup")+(next?"?next="+encodeURIComponent(next):"");
+  const altHref = authHref(isSignup ? "login" : "signup", destination ? next : null);
   const altLabel = isSignup ? "I have an account" : "Make an account";
 
   // For signup, the submit button stays disabled until the user agrees to
@@ -69,9 +65,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         return;
       }
       window.dispatchEvent(new Event("wrong-authenticated"));
-      router.push(
-        safeReturn(new URLSearchParams(window.location.search).get("next"))
-      );
+      router.push(next);
       router.refresh();
     } catch {
       setError("Network error.");
@@ -82,7 +76,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <div className="wrap pt-12">
       <h1 className="display text-5xl">{title}</h1>
-      <p className="mt-2 text-muted">How wrong are you today?</p>
+      <p className="mt-2 text-muted">{isSignup ? "Make real calls. Build your Edge." : "How wrong are you today?"}</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate={false}>
         {isSignup && (
@@ -205,12 +199,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </button>
       </form>
 
-      <Link
-        href={next ? `${altHref}?next=${encodeURIComponent(next)}` : altHref}
-        className="mt-6 inline-block text-sm text-muted hover:text-ink"
-      >
-        {altLabel}
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <Link href={altHref} className="font-semibold text-ink hover:underline">
+          {altLabel}
+        </Link>
+        {!isSignup && (
+          <Link href="/support?topic=password" className="text-muted hover:text-ink hover:underline">
+            Forgot password?
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

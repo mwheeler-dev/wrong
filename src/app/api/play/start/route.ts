@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     return new Response(null, {
       status: 303,
       headers: {
-        Location: `/login?next=${encodeURIComponent(
+        Location: `/signup?next=${encodeURIComponent(
           "/play" +
             (question ? "?question=" + encodeURIComponent(question) : "")
         )}`,

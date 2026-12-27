@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { EdgeOutcomes } from "./EdgeOutcomes";
 import { useState } from "react";
+import { rememberPractice } from "@/lib/intro-preference";
 import { QuestionCard } from "./QuestionCard";
 import { ConfidenceSelector } from "./ConfidenceSelector";
 import { ReasoningButtons } from "./ReasoningButtons";
@@ -56,7 +57,7 @@ export function HomeDemo() {
                 <button
                   type="button"
                   disabled={!reason}
-                  onClick={() => setStage(2)}
+                  onClick={() => { rememberPractice(); setStage(2); }}
                   className="btn-accent mt-3 w-full"
                 >
                   Continue
@@ -80,7 +81,7 @@ export function HomeDemo() {
                   Think you’ve got good judgment?
                 </h3>
                 <p className="mt-2 text-sm text-muted">
-                  Play for real. Build your Edge and find out where you stand.
+                  Live questions have a 30-second timer. Play for real, build your Edge and find out where you stand.
                 </p>
                 <Link href="/signup" className="btn-accent mt-4 w-full">
                   Play for real

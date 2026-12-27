@@ -88,7 +88,7 @@ export function ResultCard({
         <summary className="cursor-pointer text-xs text-muted">
           What everyone else said
         </summary>
-        <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-ink/10">
+        {crowd.totalPredictions === 0 ? <p className="mt-3 text-sm text-muted">You made the first call. Challenge a friend to see how their judgment compares.</p> : <><div className="mt-2 flex h-3 overflow-hidden rounded-full bg-ink/10">
           <div
             className="h-full bg-ink"
             style={{ width: `${crowd.yesPct}%` }}
@@ -110,7 +110,7 @@ export function ResultCard({
           Avg. confidence {crowd.averageConfidence}% · {crowd.totalPredictions}{" "}
           prediction
           {crowd.totalPredictions === 1 ? "" : "s"}
-        </div>
+        </div></>}
       </details>
     </div>
   );

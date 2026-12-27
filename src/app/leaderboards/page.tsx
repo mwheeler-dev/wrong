@@ -2,7 +2,7 @@ import {SlidingTabs} from "@/components/SlidingTabs";
 import {SCENARIOS,selectScenario} from "@/lib/social/personality";
 import {publicUsername} from "@/lib/usernames";
 import {formatEdge} from "@/lib/edge";
-import {boardMovement, boardCommentary} from "@/lib/board-momentum";
+import {boardMovement, boardCommentary, shouldCheckHistoricalBoard} from "@/lib/board-momentum";
 import {ExperienceEmpty} from "@/components/ExperienceEmpty";
 import Link from "next/link";
 import { EdgeRace, Podium } from "@/components/EdgeRace";
@@ -34,14 +34,15 @@ export default async function Boards({
       : searchParams.tab === "category"
       ? "category"
       : "global",
-    period =
-      searchParams.period ?? (searchParams.tab === "all" ? "all" : "week"),
+    requestedPeriod = ["week", "season", "all"].includes(searchParams.period ?? "")
+      ? searchParams.period! : searchParams.tab === "all" ? "all" : "week",
     view = searchParams.view === "race" ? "race" : "standings",
     category = CATEGORIES.includes(
       searchParams.category as (typeof CATEGORIES)[number]
     )
       ? searchParams.category!
       : CATEGORIES[0];
+  let period = requestedPeriod;
   const now = new Date(),
     week = new Date(now);
   week.setUTCHours(0, 0, 0, 0);
@@ -53,7 +54,7 @@ export default async function Boards({
       ? new Date(seasonKey() + "-01T00:00:00Z")
       : week;
   const friends = user ? await friendIds(user.id) : [];
-  const calls = await prisma.prediction.findMany({
+  const fetchCalls = (since: Date | null) => prisma.prediction.findMany({
     where: {
       score: { not: null },
       ...(since ? { resolvedAt: { gte: since } } : {}),
@@ -70,6 +71,18 @@ export default async function Boards({
       user: { select: { username: true } },
     },
   });
+  let calls = await fetchCalls(since);
+  let showingHistory = false;
+  // On first arrival only, avoid presenting a blank global race if actual
+  // all-time records exist. Explicit week/season selections remain untouched.
+  if (shouldCheckHistoricalBoard(scope, searchParams.period, searchParams.tab, calls.length)) {
+    const historical = await fetchCalls(null);
+    if (historical.length) {
+      calls = historical;
+      period = "all";
+      showingHistory = true;
+    }
+  }
   const map = new Map<string, LeaderboardRow>();
   for (const p of calls) {
     const r = map.get(p.userId) ?? {
@@ -153,6 +166,7 @@ export default async function Boards({
           </Link>
         ))}
       </nav>
+      {showingHistory && <p className="mb-4 text-center text-sm text-muted" role="status">No calls have settled this week yet. Showing all-time standings.</p>}
       {scope === "category" && (
         <div className="mb-4 flex flex-wrap justify-center gap-2">
           {CATEGORIES.map((c) => (
@@ -183,7 +197,7 @@ export default async function Boards({
           Edge Race
         </Link>
       </SlidingTabs>
-      {scope==="friends"&&friends.length===0?<ExperienceEmpty kind="friendsBoards"/>:rows.length===0 ? <ExperienceEmpty kind={view==="race"?"race":scope==="friends"?"friendsBoards":"boards"}/> : scope === "friends" && !user ? (
+      {scope==="friends"&&friends.length===0?<ExperienceEmpty kind="friendsBoards" actionHref={user ? "/friends" : "/signup?next=%2Ffriends"}/>:rows.length===0 ? <><ExperienceEmpty kind={view==="race"?"race":scope==="friends"?"friendsBoards":"boards"}/>{scope==="global"&&period!=="all"&&<Link href={href(scope,"all")} className="ux-button outline mt-3">View all-time standings</Link>}</> : scope === "friends" && !user ? (
         <div className="card">
           <p>Bring your people onto the board.</p>
           <Link className="btn-accent mt-3" href="/signup?next=/friends">
@@ -216,6 +230,7 @@ export default async function Boards({
             </>
           ) : (
             <EdgeRace
+              key={`${scope}:${period}:${category}`}
               series={rows
                 .slice(0, 3)
                 .concat(own && !rows.slice(0, 3).includes(own) ? [own] : [])

@@ -54,7 +54,7 @@ export function Nav({ user, isAdmin }: Props) {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-paper/90 backdrop-blur">
       <div className="wrap-wide flex h-14 items-center justify-between">
-        <Link href="/" className="display flex items-baseline gap-0 text-2xl">
+        <Link href="/" prefetch={false} onClick={e=>{if(pathname==="/play/round"&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();window.location.assign("/")}}} className="display flex items-baseline gap-0 text-2xl">
           Wrong<span className="text-accent">.</span>
         </Link>
 

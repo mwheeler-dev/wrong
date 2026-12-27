@@ -15,3 +15,8 @@ export function boardCommentary(rows:{userId:string;score:number}[],ownId?:strin
  if(rank>1)return {title:leader.score-own.score<=100?'Within striking distance.':'Closing the gap.',body:`${(leader.score-own.score).toLocaleString()} Edge from first place.`};
  return null;
 }
+
+/** Only the default global board may fall back to historical standings. */
+export function shouldCheckHistoricalBoard(scope: string, period: string | undefined, tab: string | undefined, count: number): boolean {
+  return scope === "global" && !period && !tab && count === 0;
+}

@@ -9,6 +9,7 @@ import {
   type Confidence,
 } from "@/lib/scoring";
 import { resultFeedback } from "@/lib/feedback";
+import { crowdSummary } from "@/lib/crowd";
 import { checkRoundDeadline, verifyRoundToken } from "@/lib/round";
 import { DAILY_CAP, countTodaysPredictions } from "@/lib/daily";
 
@@ -185,19 +186,12 @@ export async function POST(req: Request) {
     throw err;
   }
 
-  // Crowd stats — only computed after the user has answered
+  // Crowd stats describe other players only, after the user has answered.
   const all = await prisma.prediction.findMany({
-    where: { questionId },
+    where: { questionId, userId: { not: userId } },
     select: { answer: true, confidence: true },
   });
-  const total = all.length;
-  const yesCount = all.filter((p) => p.answer === "YES").length;
-  const yesPct = total === 0 ? 0 : Math.round((yesCount / total) * 100);
-  const noPct = total === 0 ? 0 : 100 - yesPct;
-  const avgConfidence =
-    total === 0
-      ? 0
-      : Math.round(all.reduce((sum, p) => sum + p.confidence, 0) / total);
+  const crowd = crowdSummary(all);
 
   const isCorrect = correct != null && answer === correct;
   const feedback = resultFeedback({ correct: isCorrect, confidence });
@@ -209,6 +203,8 @@ export async function POST(req: Request) {
   const todayCount = await countTodaysPredictions(userId, timeZone);
 
   revalidatePath("/play");
+  revalidatePath("/");
+  revalidatePath("/dashboard");
 
   return NextResponse.json({
     prediction: {
@@ -220,12 +216,7 @@ export async function POST(req: Request) {
     question: {
       correctAnswer: correct,
     },
-    crowd: {
-      yesPct,
-      noPct,
-      averageConfidence: avgConfidence,
-      totalPredictions: total,
-    },
+    crowd,
     feedback,
     todayCount,
     dailyCap: DAILY_CAP,

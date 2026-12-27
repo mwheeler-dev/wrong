@@ -5,7 +5,7 @@ import { AuthForm } from "@/components/AuthForm";
 export const dynamic = "force-dynamic";
 
 type Props = {
-  searchParams: { deleted?: string };
+  searchParams: { deleted?: string; next?: string };
 };
 
 export default function LoginPage({ searchParams }: Props) {
@@ -24,7 +24,7 @@ export default function LoginPage({ searchParams }: Props) {
           </div>
         </div>
       )}
-      <AuthForm mode="login" />
+      <AuthForm mode="login" destination={searchParams?.next} />
     </>
   );
 }
