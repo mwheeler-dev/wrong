@@ -204,7 +204,7 @@ export function AuthForm({ mode, destination }: { mode: Mode; destination?: stri
           {altLabel}
         </Link>
         {!isSignup && (
-          <Link href="/support?topic=password" className="text-muted hover:text-ink hover:underline">
+          <Link href="/forgot-password" className="text-muted hover:text-ink hover:underline">
             Forgot password?
           </Link>
         )}
@@ -212,3 +212,4 @@ export function AuthForm({ mode, destination }: { mode: Mode; destination?: stri
     </div>
   );
 }
+

@@ -232,7 +232,7 @@ export async function AroundYou({ userId }: { userId: string }) {
             <span>?</span>
           </div>
           <p>The one who’s never wrong. Allegedly.</p>
-          <Link className="ux-button mt-5" href="/friends">
+          <Link className="ux-button mt-5" href="/friends?tab=find">
             {ids.length ? "Find your next matchup" : "Send an invitation"}
           </Link>
         </div>
@@ -240,3 +240,4 @@ export async function AroundYou({ userId }: { userId: string }) {
     </section>
   );
 }
+

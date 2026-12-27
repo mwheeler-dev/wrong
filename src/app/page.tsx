@@ -2,7 +2,7 @@ import {publicUsername} from "@/lib/usernames";
 import Link from "next/link";
 import { PublicHome } from "@/components/PublicHome";
 import { prisma } from "@/lib/prisma";
-import { countTodaysPredictions } from "@/lib/daily";
+import { readDailyProgress } from "@/lib/daily";
 import { getUserTimezone } from "@/lib/session";
 import { AroundYou } from "@/components/AroundYou";
 import { playerSummary } from "@/lib/social/data";
@@ -14,7 +14,7 @@ export default async function LandingPage() {
   const user = await getCurrentUser();
   if (user) {
     const [progress, identity, teams, results] = await Promise.all([
-      countTodaysPredictions(user.id, getUserTimezone(user)),
+      readDailyProgress(user.id, getUserTimezone(user)),
       playerSummary(user.id),
       prisma.teamMember.findMany({
         where: { userId: user.id, season: seasonKey() },
@@ -36,25 +36,25 @@ export default async function LandingPage() {
             @{publicUsername(user)} · {identity?.rankTitle}
           </p>
           <p className="display mt-4 text-7xl">
-            {progress}
-            <span className="text-3xl text-paper/50"> / 10</span>
+            {progress.target?progress.count:"—"}
+            <span className="text-3xl text-paper/50">{progress.target ? " / "+progress.target : " calls available"}</span>
           </p>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-paper/20">
             <div
               className="h-full bg-accent"
-              style={{ width: Math.min(100, progress * 10) + "%" }}
+              style={{ width: (progress.target?Math.min(100, progress.count / progress.target * 100):0) + "%" }}
             />
           </div>
           <p className="mt-3 text-paper/70">
-            {progress >= 10
-              ? "Today’s calls are in. Reality is next."
+            {progress.available === 0
+              ? (progress.count ? "All available calls are in. Streak secured." : "No calls available right now. Check back as reality unfolds.")
               : "Your confidence. Your call. Your Edge."}
           </p>
           <Link
-            href={progress >= 10 ? "/dashboard" : "/play"}
+            href={progress.available === 0 ? "/dashboard" : "/play"}
             className="btn-accent mt-5"
           >
-            {progress >= 10 ? "See your record" : "Play today"}
+            {progress.available === 0 ? "See your record" : "Play today"}
           </Link>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3">
@@ -118,3 +118,4 @@ export default async function LandingPage() {
   }
   return <PublicHome />;
 }
+

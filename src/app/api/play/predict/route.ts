@@ -11,7 +11,7 @@ import {
 import { resultFeedback } from "@/lib/feedback";
 import { crowdSummary } from "@/lib/crowd";
 import { checkRoundDeadline, verifyRoundToken } from "@/lib/round";
-import { DAILY_CAP, countTodaysPredictions } from "@/lib/daily";
+import { DAILY_CAP, countTodaysPredictions, readDailyProgress } from "@/lib/daily";
 
 export async function POST(req: Request) {
   // We need the user's timezone (not just id) so the daily count we return
@@ -200,7 +200,8 @@ export async function POST(req: Request) {
   // prediction we just inserted. The PlayClient treats this as the source of
   // truth and replaces its local count with it. No more "server + local"
   // double-counting.
-  const todayCount = await countTodaysPredictions(userId, timeZone);
+  const progress = await readDailyProgress(userId, timeZone);
+  const todayCount = progress.count;
 
   revalidatePath("/play");
   revalidatePath("/");
@@ -219,6 +220,8 @@ export async function POST(req: Request) {
     crowd,
     feedback,
     todayCount,
+    dailyTarget: progress.target,
     dailyCap: DAILY_CAP,
   });
 }
+

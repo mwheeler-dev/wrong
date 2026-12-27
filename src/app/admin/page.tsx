@@ -65,6 +65,9 @@ export default async function AdminPage() {
       q.resolutionDate >= todayStart && q.resolutionDate < tomorrowMidnight,
   );
 
+  const next24 = new Date(now.getTime()+86400000);
+  const tomorrowPool = pending.filter(q=>q.publishDate<=next24 && effectiveClosesAt(q)>next24).length;
+  const closingSoon = live.filter(q=>effectiveClosesAt(q)<=next24).length;
   return (
     <div className="wrap-wide pt-6 pb-16">
       <h1 className="display text-4xl sm:text-5xl">Admin.</h1>
@@ -72,6 +75,17 @@ export default async function AdminPage() {
         Author. Publish. Resolve. Reality is your job here.
       </p>
 
+      <section className="card mt-5">
+        <div className="flex flex-wrap justify-between gap-2"><h2 className="display text-xl">Question supply</h2><strong className={live.length<10||tomorrowPool<10?"text-bad":"text-good"}>{live.length<10||tomorrowPool<10?"Needs attention":"Supply available"}</strong></div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div><p className="label">Open now</p><p className="display text-3xl">{live.length}</p></div>
+          <div><p className="label">Close in 24h</p><p className="display text-3xl">{closingSoon}</p></div>
+          <div><p className="label">Open in 24h</p><p className="display text-3xl">{tomorrowPool}</p></div>
+          <div><p className="label">Overdue</p><p className="display text-3xl">{overdue.length}</p></div>
+        </div>
+        <p className="mt-3 text-sm text-muted">Ten is the maximum daily allowance, not a guarantee of ten unanswered calls per player. Returning players need fresh questions, not just a large live pool.</p>
+        <a className="btn-ghost mt-3" href="#new-questions">Review question supply →</a>
+      </section>
       <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PublishBatchButton scheduledCount={scheduled.length} />
         <a
@@ -94,7 +108,7 @@ export default async function AdminPage() {
         <BackfillScoresButton />
       </section>
 
-      <section className="mt-8">
+      <section className="mt-8" id="new-questions">
         <h2 className="display text-xl sm:text-2xl">New questions</h2>
         <div className="mt-3">
           <AdminQuestionComposer
@@ -160,3 +174,4 @@ export default async function AdminPage() {
     </div>
   );
 }
+

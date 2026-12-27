@@ -82,7 +82,7 @@ export async function GET(req: Request) {
             where: {
               questionId,
               OR: m.team.members
-                .filter((member) => !blocked.has(member.userId))
+                .filter((member) => member.userId!==user.id && !blocked.has(member.userId))
                 .map((member) => ({
                   userId: member.userId,
                   createdAt: { gte: member.joinedAt },
@@ -237,24 +237,17 @@ export async function POST(req: Request) {
         await joinTeam(me, invite!.targetId!);
         return NextResponse.json({ path: `/teams/${invite!.targetId}` });
       }
-      // Redemption requests friendship; the inviter must accept. No unsolicited reveal access.
+      // Validate challenge before performing any friendship side effect.
+      const question=invite!.kind==="CHALLENGE"?await prisma.question.findFirst({
+        where:{id:invite!.targetId!,status:"PENDING",publishDate:{lte:new Date()},OR:[{closesToPredictionsAt:{gt:new Date()}},{closesToPredictionsAt:null,resolutionDate:{gt:new Date()}}]},
+        select:{id:true},
+      }):null;
+      if(invite!.kind==="CHALLENGE"&&!question)fail("This question is closed.",410);
+      // Redemption requests friendship; the inviter must accept.
       const p = pair(me, invite!.ownerId);
       if (!existing)
         await prisma.friendship.create({ data: { ...p, requestedBy: me } });
-      if (invite!.kind === "CHALLENGE") {
-        const q = await prisma.question.findUnique({
-          where: { id: invite!.targetId! },
-        });
-        if (
-          !q ||
-          q.status !== "PENDING" ||
-          (q.closesToPredictionsAt ?? q.resolutionDate) < new Date()
-        )
-          fail("This question is closed.", 410);
-        return NextResponse.json({
-          path: `/play?question=${encodeURIComponent(q!.id)}`,
-        });
-      }
+      if(question)return NextResponse.json({path:`/play?question=${encodeURIComponent(question.id)}`});
       await notify(
         invite!.ownerId,
         `friend:${me}:${Date.now()}`,
@@ -728,3 +721,4 @@ async function joinTeam(userId: string, teamId: string) {
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
   );
 }
+

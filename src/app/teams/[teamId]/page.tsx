@@ -16,6 +16,7 @@ import { Action, InviteButton } from "@/components/SocialActions";
 import { RecordShare } from "@/components/RecordShare";
 import {
   UIIcon,
+  EmptyPrompt,
   ProgressRing,
   type IconName,
   SplitBar,
@@ -79,12 +80,12 @@ export default async function HQ({
     );
   const allTeams = await prisma.team.findMany({
       where: { size: d.team.size, members: { some: { season } } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, members: {where:{season},select:{userId:true}} },
     }),
     division = (await Promise.all(allTeams.map((t) => teamData(t.id, season))))
-      .filter((t) => t !== null)
+      .filter((t) => t !== null && t.competitive.length > 0)
       .sort((a, b) => b!.edge - a!.edge),
-    standing = division.filter((t) => t!.edge > d.edge).length + 1;
+    standing = d.competitive.length ? division.filter((t) => t!.edge > d.edge).length + 1 : null;
   const progress = [...(activity?.progress ?? [])].sort((a, b) =>
       a.id === u?.id ? -1 : b.id === u?.id ? 1 : 0
     ),
@@ -114,6 +115,7 @@ export default async function HQ({
       (s) =>
         s.status === "ACTIVE" && !s.record.complete && s.expiresAt > new Date()
     );
+  const revealQuestions = member ? d.questions.filter(q=>q.calls.some(p=>p.userId===u!.id) && q.calls.some(p=>p.userId!==u!.id && !blocked.has(p.userId))) : [];
   const lifetimeSeries =
     searchParams.view === "rivalry"
       ? await teamSeriesData(params.teamId, "lifetime")
@@ -183,7 +185,7 @@ export default async function HQ({
             <p className="ux-sub mt-2 text-center">Combined season Edge</p>
             <div className="ux-feature-grid mt-4">
               {[
-                [`#${standing}`, "Duo standings"],
+                [standing ? `#${standing}` : "Unranked", "Duo standings"],
                 [
                   d.accuracy === null ? "—" : d.accuracy + "%",
                   "Combined accuracy",
@@ -226,11 +228,11 @@ export default async function HQ({
           </>
         ) : (
           <>
-            <div className="flex items-start justify-between gap-5"><div><p className="ux-kicker text-accent">{d.team.name}</p><h1 className="mt-3 break-words text-4xl">Squad HQ.</h1><p className="ux-sub mt-3">{d.members.length} members · {season}</p></div><UIIcon name={icon} className="h-12 w-12 shrink-0 text-accent mt-2"/></div>
+            <div className="flex items-start justify-between gap-5"><div><p className="ux-kicker text-accent">{d.team.name}</p><h1 className="mt-3 break-words text-4xl">Squad HQ.</h1><p className="ux-sub mt-3">{d.members.length} {d.members.length===1?"member":"members"} · {season}</p></div><UIIcon name={icon} className="h-12 w-12 shrink-0 text-accent mt-2"/></div>
             <hr className="ux-divider" />
             <div className="grid grid-cols-2 gap-4">
               <div><p className="ux-kicker text-paper/70">Season Edge</p><p className="ux-number mt-3">{formatEdge(d.edge)}</p></div>
-              <div><p className="ux-kicker text-paper/70">Division rank</p><p className="ux-number mt-3 text-accent">#{standing}</p></div>
+              <div><p className="ux-kicker text-paper/70">Division rank</p><p className="ux-number mt-3 text-accent">{standing ? "#"+standing : "Unranked"}</p></div>
             </div>
           </>
         )}
@@ -274,6 +276,13 @@ export default async function HQ({
             ))}
           </div>
           {finished===d.team.size&&<SquadParticipation teamId={d.team.id} day={new Date().toISOString().slice(0,10)}/>}
+          {captain && season === seasonKey() && d.members.length < d.team.size && (
+            <section className="ux-panel mt-4">
+              <h2 className="text-xl">Complete your lineup.</h2>
+              <p className="ux-sub mt-2">{d.members.length}/{d.team.size} players · {d.team.size-d.members.length} open {d.team.size-d.members.length===1?"slot":"slots"}. Full rosters with resolved shared calls enter the standings.</p>
+              <div className="mt-3"><InviteButton kind="TEAM" target={d.team.id} /></div>
+            </section>
+          )}
           {activity && activity.streak > 0 && (
             <div className="ux-feature lime mt-4">
               <div className="flex items-center gap-3">
@@ -420,16 +429,7 @@ export default async function HQ({
               </span>
             </Link>
           )}
-          {captain && season === seasonKey() && (
-            <details className="ux-panel mt-4">
-              <summary className="cursor-pointer font-semibold">
-                Invite to your lineup · {d.members.length}/{d.team.size}
-              </summary>
-              <div className="mt-3">
-                <InviteButton kind="TEAM" target={d.team.id} />
-              </div>
-            </details>
-          )}
+
         </>
       )}
       {view === "honors" && (
@@ -475,13 +475,12 @@ export default async function HQ({
       )}
       {view === "reveal" && (
         <section className="mt-4">
-          <h2 className="text-xl">Your squad has spoken.</h2>
+          <h2 className="text-xl">{revealQuestions.length?"Your squad has spoken.":"Waiting on the lineup."}</h2>
           <p className="ux-sub my-3">Calls unlock after your own prediction.</p>
           {member ? (
-            d.questions
-              .filter((q) => q.calls.some((p) => p.userId === u!.id))
+            revealQuestions.length ? revealQuestions
               .map((q) => {
-                const calls = q.calls.filter((p) => !blocked.has(p.userId)),
+                const calls = q.calls.filter((p) => p.userId!==u!.id && !blocked.has(p.userId)),
                   yes = calls.filter((p) => p.answer === "YES").length;
                 return (
                   <div className="ux-panel mt-3" key={q.questionId}>
@@ -517,7 +516,7 @@ export default async function HQ({
                     ))}
                   </div>
                 );
-              })
+              }) : <EmptyPrompt kind="users" title="No teammate calls to reveal yet." body="When another member answers a question you’ve called, their prediction appears here." href={url("home")} label="Back to squad HQ"/>
           ) : (
             <p className="ux-panel">
               Team membership is required for shared-call details.
@@ -612,6 +611,8 @@ export default async function HQ({
       {view === "series" && (
         <section className="mt-4">
           <h2 className="text-2xl">Team series challenges</h2>
+          {!series.length && <EmptyPrompt kind="swords" title="The first rivalry is waiting." body={d.members.length<d.team.size?"Fill your lineup before challenging another team.":"Challenge another full team in your division to a best-of series. Your shared resolved calls decide the winner."} href={d.members.length<d.team.size?url("home"):"/leagues?mode="+(duo?"duos":"squads")+"&size="+d.team.size} label={d.members.length<d.team.size?"Complete your lineup":"Explore your division"}/>}
+
           {series.map((s) => (
             <div id={`series-${s.id}`} className="ux-dark mt-3 scroll-mt-24" key={s.id}>
               <p className="ux-kicker text-accent">
@@ -663,9 +664,9 @@ export default async function HQ({
               </Link>
             </div>
           ))}
-          {captain &&
+          {captain && d.members.length===d.team.size &&
             allTeams
-              .filter((t) => t.id !== d.team.id)
+              .filter((t) => t.id !== d.team.id && t.members.length===d.team.size)
               .map((t) => (
                 <details className="ux-panel mt-3" key={t.id}>
                   <summary className="cursor-pointer">
@@ -739,7 +740,7 @@ export default async function HQ({
             <p className="ux-kicker text-paper/70">Weekly squad recap</p>
           </div>
           <h2 className="mt-5 text-2xl">Well, that happened.</h2>
-          <p className="ux-number mt-5 text-accent">#{standing}</p>
+          <p className="ux-number mt-5 text-accent">{standing ? "#"+standing : "Unranked"}</p>
           <p className="mt-4">
             {d.team.name} · {d.team.size}-player division.
           </p>
@@ -792,3 +793,4 @@ export default async function HQ({
     </div>
   );
 }
+

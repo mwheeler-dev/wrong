@@ -38,6 +38,7 @@ type Props = {
   todayProgress: number;
   /** Hard cap on predictions per day. */
   dailyCap: number;
+  initialTarget?: number;
   /** The user's next local midnight as an ISO string (UTC instant). */
   nextMidnightIso: string;
 };
@@ -64,6 +65,7 @@ export function PlayClient({
   initialAnsweredIds,
   todayProgress,
   dailyCap,
+  initialTarget = dailyCap,
   nextMidnightIso,
 }: Props) {
   const router = useRouter();
@@ -149,8 +151,9 @@ export function PlayClient({
   // the dashboard and falsely triggered DoneScreen at 5 real saves.
   const [todayCount, setTodayCount] = useState<number>(todayProgress);
   const totalToday = todayCount;
+  const [target,setTarget]=useState(initialTarget);
   const progressPct =
-    dailyCap === 0 ? 0 : Math.min(100, (totalToday / dailyCap) * 100);
+    target === 0 ? 0 : Math.min(100, (totalToday / target) * 100);
   const allDoneToday = totalToday >= dailyCap;
 
   // Prepare only the current visible card. Background expiry and time spent
@@ -215,10 +218,10 @@ export function PlayClient({
       <div className="wrap pb-16 pt-10 sm:pt-14">
         <p className="label">Today</p>
         <h1 className="display mt-3 text-[44px] leading-[0.95] sm:text-6xl">
-          You&rsquo;re ahead of reality.
+          Let&rsquo;s check for new calls.
         </h1>
         <p className="mt-4 max-w-md text-base text-muted sm:text-lg">
-          You&rsquo;ve cleared the board. New predictions arrive daily.
+          This round has no more cards. Check the live board for remaining calls or your completion receipt.
         </p>
 
         <div className="card mt-8 bg-ink text-paper">
@@ -227,13 +230,13 @@ export function PlayClient({
             <Countdown targetIso={nextMidnightIso} />
           </div>
           <p className="mt-3 text-sm text-paper/70">
-            New predictions every midnight, your time.
+            New calls can arrive before the next reset.
           </p>
         </div>
 
         <div className="mt-8 flex flex-col gap-2 sm:flex-row">
-          <Link href="/dashboard" className="btn-accent">
-            See your dashboard
+          <Link href="/play" className="btn-accent">
+            Check today’s calls
           </Link>
           <Link href="/leaderboards" className="btn-ghost">
             Boards
@@ -339,6 +342,7 @@ export function PlayClient({
       // done.
       recordAnswered(current.id);
       clearStoredDeadline(current.id);
+      if (typeof data.dailyTarget === "number") setTarget(data.dailyTarget);
       if (typeof data.todayCount === "number") {
         setTodayCount(data.todayCount);
       }
@@ -400,7 +404,7 @@ export function PlayClient({
       {/* Progress = today's unique predictions across all sessions */}
       <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
         <span className="tabular-nums">
-          {totalToday} / {dailyCap}
+          {totalToday} / {target}
         </span>
         <span>How wrong are you today?</span>
       </div>
@@ -514,3 +518,4 @@ function DoneScreen({
 }) {
   return <div className="approved-ux ux-screen"><DailyCompletion count={todayCount} target={dailyCap} nextMidnightIso={nextMidnightIso}/></div>;
 }
+

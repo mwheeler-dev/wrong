@@ -21,6 +21,8 @@ model User {
   timezone           String?
   createdAt          DateTime          @default(now())
   predictions        Prediction[]
+  dailySupplyCredits DailySupplyCredit[]
+  passwordReset PasswordReset?
   reflections        DailyReflection[]
   pushDevices        PushDevice[]
   notificationSettings NotificationSettings?
@@ -352,4 +354,24 @@ model PushDispatchLease {
  id String @id
  owner String
  expiresAt DateTime
+}
+
+
+// A verified shortage on a player's local day. A zero count pauses, not earns, a streak.
+model DailySupplyCredit {
+  userId String
+  dayKey String
+  count Int
+  observedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, dayKey])
+}
+
+// Reset links contain only a random token; the database stores its SHA-256 digest.
+model PasswordReset {
+  userId String @id
+  tokenDigest String @unique
+  requestedAt DateTime
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

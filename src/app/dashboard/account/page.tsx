@@ -1,3 +1,4 @@
+import {PasswordRecoveryForm} from "@/components/PasswordRecoveryForm";
 import { usernameChangeAvailableAt } from "@/lib/usernames";
 import { UsernameForm } from "@/components/UsernameForm";
 import Link from "next/link";
@@ -58,6 +59,7 @@ export default async function AccountPage() {
         </div>
       </section>
 
+      <section className="mt-8"><h2 className="display text-2xl">Change password</h2><PasswordRecoveryForm mode="change"/></section>
       {/* Destructive action zone — visually separated with a red rail so it
           can never be mistaken for a routine setting. */}
       <section className="mt-12">
@@ -88,3 +90,4 @@ export default async function AccountPage() {
     </div>
   );
 }
+

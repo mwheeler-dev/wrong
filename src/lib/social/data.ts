@@ -139,6 +139,7 @@ export async function playerSummary(id: string, revealOwn = false) {
   });
   const zone = resolveTimezone(tz?.timezone);
   const today = dayKeyInTz(new Date(), zone);
+  const credits=await prisma.dailySupplyCredit.findMany({where:{userId:id},select:{dayKey:true,count:true}});
   return {
     id,
     username: publicUsername(user),
@@ -154,7 +155,7 @@ export async function playerSummary(id: string, revealOwn = false) {
     ).length,
     currentStreak: computeStreak(
       predictions.map((p) => p.createdAt),
-      zone
+      zone, new Date(), credits
     ).streak,
     accuracy,
     samples: done.length,
@@ -436,3 +437,4 @@ export async function syncIdentity(id: string) {
     );
   return p;
 }
+

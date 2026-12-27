@@ -126,6 +126,7 @@ export default async function Leagues({
     data = (await Promise.all(teamIds.map((t) => teamData(t.id, season))))
       .filter((t) => t !== null)
       .sort((a, b) => b!.edge - a!.edge),
+    rankedTeams = data.filter(t=>t!.competitive.length>0),
     ownTeam = membership
       ? data.find((t) => t!.team.id === membership.teamId)
       : null,
@@ -142,8 +143,8 @@ export default async function Leagues({
         ? ownSolo
           ? solo.filter((r) => r.edge > ownSolo.edge).length + 1
           : null
-        : ownTeam
-        ? data.filter((t) => t!.edge > ownTeam.edge).length + 1
+        : ownTeam?.competitive.length
+        ? rankedTeams.filter((t) => t!.edge > ownTeam.edge).length + 1
         : null,
     identity = user ? await playerSummary(user.id) : null;
   const href = (m: string, v = "") =>
@@ -398,7 +399,7 @@ export default async function Leagues({
         </>
       ) : (
         <>
-          {(searchParams.view === "standings" ? data : data.slice(0, 3)).map(
+          {(searchParams.view === "standings" ? rankedTeams : rankedTeams.slice(0, 3)).map(
             (t, i) => (
               <Link
                 href={`/teams/${t!.team.id}?season=${season}`}
@@ -409,7 +410,7 @@ export default async function Leagues({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span>
-                    {data.filter((a) => a!.edge > t!.edge).length + 1}
+                    {rankedTeams.filter((a) => a!.edge > t!.edge).length + 1}
                   </span>
                   <UIIcon name="shield" className="h-5 w-5 shrink-0" />
                   <span>
@@ -425,13 +426,13 @@ export default async function Leagues({
               </Link>
             )
           )}
-          {!data.length && (
+          {!rankedTeams.length && (
             <EmptyPrompt
               kind="shield"
               title={season<seasonKey()?"History hasn’t been written yet.":mode==="duos"?"Two heads are allegedly better.":"Going solo?"}
-              body="Build a squad or join forces with a friend."
-              href={user ? href(mode, "create") : `/signup?next=${encodeURIComponent(href(mode, "create"))}`}
-              label="Create a team"
+              body={ownTeam?"Complete your roster and resolve a shared call to enter the standings.":"Build a squad or join forces with a friend."}
+              href={ownTeam?`/teams/${ownTeam.team.id}`:user ? href(mode, "create") : `/signup?next=${encodeURIComponent(href(mode, "create"))}`}
+              label={ownTeam?"Open team HQ":"Create a team"}
             />
           )}
         </>
@@ -526,3 +527,4 @@ export default async function Leagues({
     </div>
   );
 }
+

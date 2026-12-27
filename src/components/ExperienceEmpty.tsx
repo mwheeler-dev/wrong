@@ -14,7 +14,7 @@ export const emptyExperiences = {
  calibration:['Reality needs more evidence.','Your confidence needs confirmed outcomes before a pattern can emerge.','Make your calls','/play','target'],
  thinking:['Still figuring you out.','Intuition, Research or Experience? Your choices build your thinking profile.','Make your calls','/play','brain'],
  pending:['Nothing for reality to settle.','The next receipt starts with a call.','Make your calls','/play','clock'],
- resolved:['The receipts are coming.','Your calls are on record. Their outcomes are still with reality.','View pending calls','/dashboard','target'],
+ resolved:['The receipts are coming.','Your calls are on record. Their outcomes are still with reality.','View pending calls','/dashboard/resolved?tab=pending','target'],
  weekly:['Not enough evidence to roast you. Yet.','A week of confirmed calls will give us something to work with.','Make your calls','/play','bolt'],
  notifications:['Suspiciously quiet around here.','Challenges, results and competitive milestones will find you here.','Find your competition','/friends','bell'],
  complete:['You’ve said your piece.','Your calls are locked. Reality gets the next word.','Review your calls','/dashboard','check'],
@@ -54,3 +54,4 @@ export function ExperienceEmpty({kind, compact=false,actionHref}: {kind:EmptyExp
   </div><p className="empty-context">{body}</p><Link className="ux-button" href={actionHref??href}>{label}</Link>
  </section>
 }
+

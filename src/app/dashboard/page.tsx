@@ -2,6 +2,7 @@ import {UIIcon} from "@/components/ApprovedUI";
 import { ResolutionCeremony } from "@/components/ResolutionCeremony";
 import { publicUsername } from "@/lib/usernames";
 import { ExperienceEmpty } from "@/components/ExperienceEmpty";
+import {readDailyProgress} from "@/lib/daily";
 import { participationHistory } from "@/lib/streaks";
 import Link from "next/link";
 import { CompetitiveRecord } from "@/components/CompetitiveRecord";
@@ -75,9 +76,10 @@ export default async function DashboardPage() {
       ? null
       : Math.round((correctCount / resolved.length) * 100);
 
+  const daily = await readDailyProgress(user.id,timeZone,now);
   const streakStats = computeStreak(
     predictions.map((p) => p.createdAt),
-    timeZone,
+    timeZone, now, daily.credits, daily.target,
   );
 
   // Pending → carousel items. Overdue = the question's resolution date is
@@ -149,7 +151,7 @@ export default async function DashboardPage() {
           stats={streakStats}
           history={participationHistory(
             predictions.map((p) => p.createdAt),
-            timeZone,
+            timeZone, now, daily.credits,
           )}
         />
         <section className="mt-10">
@@ -230,3 +232,4 @@ export default async function DashboardPage() {
     </div>
   );
 }
+

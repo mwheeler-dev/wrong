@@ -6,7 +6,8 @@ import { PlayClient } from "@/components/PlayClient";
 import { PlayEmptyState } from "@/components/PlayEmptyState";
 import {
   DAILY_CAP,
-  countTodaysPredictions,
+  readDailyProgress,
+  eligibleQuestionWhere,
   nextMidnight,
 } from "@/lib/daily";
 import { computeStreak } from "@/lib/streaks";
@@ -30,8 +31,8 @@ export default async function PlayPage({searchParams}: {searchParams:{question?:
   const tomorrowMidnight = nextMidnight(timeZone, now);
 
   // SOLE source of truth for the daily cap.
-  const [todayCount, predictionCreatedAts] = await Promise.all([
-    countTodaysPredictions(userId, timeZone, now),
+  const [progress, predictionCreatedAts] = await Promise.all([
+    readDailyProgress(userId, timeZone, now),
     prisma.prediction.findMany({
       where: { userId },
       select: { createdAt: true },
@@ -39,11 +40,12 @@ export default async function PlayPage({searchParams}: {searchParams:{question?:
     }),
   ]);
 
+  const todayCount = progress.count;
   // Streak is computed for COPY ONLY. It is never used to gate play.
   const streak = computeStreak(
     predictionCreatedAts.map((p) => p.createdAt),
     timeZone,
-    now,
+    now, progress.credits, progress.target,
   );
 
   const remainingToday = Math.max(0, DAILY_CAP - todayCount);
@@ -76,20 +78,7 @@ export default async function PlayPage({searchParams}: {searchParams:{question?:
   // Use explicit AND + equals:null inside the OR so the clause is robust
   // against Prisma shorthand differences. Same SQL, fewer footguns.
   const batch = await prisma.question.findMany({
-    where: {
-      publishDate: { lte: now },
-      status: "PENDING",
-      predictions: { none: { userId } },
-      OR: [
-        { closesToPredictionsAt: { gt: now } },
-        {
-          AND: [
-            { closesToPredictionsAt: { equals: null } },
-            { resolutionDate: { gt: now } },
-          ],
-        },
-      ],
-    },
+    where: eligibleQuestionWhere(userId, now),
     orderBy: [{ publishDate: "desc" }, { createdAt: "desc" }],
     take: remainingToday,
     select: {
@@ -103,7 +92,7 @@ export default async function PlayPage({searchParams}: {searchParams:{question?:
   });
 
   if (searchParams.question) {
-    const requested=await prisma.question.findFirst({where:{id:searchParams.question,publishDate:{lte:now},status:"PENDING",predictions:{none:{userId}},OR:[{closesToPredictionsAt:{gt:now}},{closesToPredictionsAt:null,resolutionDate:{gt:now}}]},select:{id:true,text:true,category:true,resolutionDate:true,closesToPredictionsAt:true,sourceUrl:true}});
+    const requested=await prisma.question.findFirst({where:{id:searchParams.question,...eligibleQuestionWhere(userId,now)},select:{id:true,text:true,category:true,resolutionDate:true,closesToPredictionsAt:true,sourceUrl:true}});
     if(requested){const index=batch.findIndex(q=>q.id===requested.id);if(index>=0)batch.splice(index,1);batch.unshift(requested);batch.splice(remainingToday);}
   }
   // POOL-EMPTY — no eligible questions for this user right now, but the
@@ -146,7 +135,9 @@ export default async function PlayPage({searchParams}: {searchParams:{question?:
       initialAnsweredIds={[]}
       todayProgress={todayCount}
       dailyCap={DAILY_CAP}
+      initialTarget={progress.target}
       nextMidnightIso={tomorrowMidnight.toISOString()}
     />
   );
 }
+

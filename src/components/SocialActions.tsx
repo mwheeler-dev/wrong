@@ -276,7 +276,7 @@ export function FriendReveal({ questionId }: { questionId: string }) {
     <section className="card mt-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="!text-base">
-          {team ? "Your squad has spoken." : "Friends have spoken."}
+          {data && !calls.length ? (team?"Waiting on your teammates.":"Waiting on your friends.") : team ? "Your squad has spoken." : "Friends have spoken."}
         </h2>
         <UIIcon name="users" className="h-5 w-5 text-[#85af00]" />
       </div>
@@ -329,7 +329,7 @@ export function FriendReveal({ questionId }: { questionId: string }) {
               />
               <i className="flex-1 rounded-full bg-ink" />
             </div>
-            <div className="flex justify-between text-xs"><span>{yes} YES</span><span>{calls.length-yes} NO</span></div><p className="mt-3 text-sm text-muted">{yes===calls.length||yes===0?"One answer. Several witnesses.":"Different calls. Reality will decide."}</p>
+            <div className="flex justify-between text-xs"><span>{yes} YES</span><span>{calls.length-yes} NO</span></div><p className="mt-3 text-sm text-muted">{calls.length===1?"One other call is in.":yes===calls.length||yes===0?"One answer. Several witnesses.":"Different calls. Reality will decide."}</p>
             {calls.map((c) => (
               <Link
                 href={`/players/${c.user.id}`}
@@ -367,7 +367,7 @@ export function FriendReveal({ questionId }: { questionId: string }) {
               ))}
             </div>
             <p className="mb-6 text-center text-lg text-muted sm:text-2xl">
-              {calls.length} {team ? "members" : "friends"} made their calls.
+              {calls.length} {team ? (calls.length===1?"teammate":"teammates") : (calls.length===1?"friend":"friends")} {calls.length===1?"made their call.":"made their calls."}
             </p>
             <button className="ux-button" onClick={() => {setOpen(true);}}>
               Reveal {team ? "squad" : "their"} predictions
@@ -655,3 +655,4 @@ export function PrivacySettings({
     </details>
   );
 }
+
