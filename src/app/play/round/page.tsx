@@ -10,6 +10,7 @@ import {
   eligibleQuestionWhere,
   nextMidnight,
 } from "@/lib/daily";
+import { durationBucket, durationWeights, MIN_PLAY_LEAD_MS, selectMixed, type Exposure } from "@/lib/questionMix";
 import { computeStreak } from "@/lib/streaks";
 import {
   closesLabel,
@@ -77,24 +78,44 @@ export default async function PlayPage({searchParams}: {searchParams:{question?:
   //
   // Use explicit AND + equals:null inside the OR so the clause is robust
   // against Prisma shorthand differences. Same SQL, fewer footguns.
-  const batch = await prisma.question.findMany({
-    where: eligibleQuestionWhere(userId, now),
-    orderBy: [{ publishDate: "desc" }, { createdAt: "desc" }],
-    take: remainingToday,
-    select: {
-      id: true,
-      text: true,
-      category: true,
-      resolutionDate: true,
-      closesToPredictionsAt: true,
-      sourceUrl: true,
-    },
-  });
-
-  if (searchParams.question) {
-    const requested=await prisma.question.findFirst({where:{id:searchParams.question,...eligibleQuestionWhere(userId,now)},select:{id:true,text:true,category:true,resolutionDate:true,closesToPredictionsAt:true,sourceUrl:true}});
-    if(requested){const index=batch.findIndex(q=>q.id===requested.id);if(index>=0)batch.splice(index,1);batch.unshift(requested);batch.splice(remainingToday);}
-  }
+  // The server constructs a curated batch from actual visible-card history,
+  // not from predictions (skips count too). Refreshes do not reroll a visible
+  // question while its original timer is still running.
+  const [eligible, exposureRows, totalSeen, config] = await Promise.all([
+    prisma.question.findMany({
+      where: eligibleQuestionWhere(userId, now),
+      orderBy: [{publishDate:"desc"},{id:"asc"}],
+      select: {id:true,text:true,category:true,resolutionDate:true,closesToPredictionsAt:true,sourceUrl:true,
+        editorialDraft:{select:{subjectKey:true,storyKey:true}}},
+    }),
+    prisma.questionExposure.findMany({where:{userId},orderBy:[{seenAt:"desc"},{questionId:"desc"}],take:40,
+      include:{question:{select:{text:true,category:true,editorialDraft:{select:{subjectKey:true,storyKey:true}}}}}}),
+    prisma.questionExposure.count({where:{userId}}),
+    prisma.questionOpsSettings.findUnique({where:{id:"default"},select:{durationWeights:true}}),
+  ]);
+  const history:Exposure[]=exposureRows.slice().reverse().map(x=>({id:x.questionId,bucket:x.bucket,
+    text:x.question.text,category:x.question.category,...x.question.editorialDraft}));
+  const seenIds=new Set(exposureRows.map(x=>x.questionId));
+  // The complete exposed-ID set prevents repeats even after a long absence.
+  // Fetch only IDs intersecting this player's currently eligible inventory.
+  const olderSeen=eligible.length?await prisma.questionExposure.findMany({
+    where:{userId,questionId:{in:eligible.map(q=>q.id)}},select:{questionId:true}}):[];
+  olderSeen.forEach(x=>seenIds.add(x.questionId));
+  const cards=eligible.map(q=>({...q,...q.editorialDraft}));
+  const usable=cards.filter(q=>+effectiveClosesAt(q)-+now>=MIN_PLAY_LEAD_MS);
+  const active=exposureRows[0]&&+now-+exposureRows[0].seenAt<=35_000
+    ? usable.find(q=>q.id===exposureRows[0].questionId):undefined;
+  const pinned=usable.find(q=>q.id===searchParams.question)??active;
+  const batch= pinned?[pinned]:[];
+  const pinnedNew=!!pinned&&!seenIds.has(pinned.id);
+  const virtualHistory=pinnedNew&&pinned?[...history,{...pinned,bucket:durationBucket(pinned.resolutionDate,now)??4}]:history;
+  const candidates=usable.filter(q=>!seenIds.has(q.id)&&q.id!==pinned?.id);
+  batch.push(...selectMixed(candidates,virtualHistory,totalSeen+Number(pinnedNew),remainingToday-batch.length,now,durationWeights(config?.durationWeights),userId));
+  // Keep legacy long-window and previously exposed, unanswered cards playable
+  // when inventory is thin; never change daily cap/score or delete predictions.
+  const chosenIds=new Set(batch.map(q=>q.id));
+  const fallback=[...candidates,...usable.filter(q=>seenIds.has(q.id))];
+  for(const q of fallback){if(batch.length>=remainingToday)break;if(!chosenIds.has(q.id)){batch.push(q);chosenIds.add(q.id);}}
   // POOL-EMPTY — no eligible questions for this user right now, but the
   // user is still within their daily cap. Copy acknowledges they CAN play
   // when reality publishes more; we never tell them "come back tomorrow"
@@ -140,4 +161,5 @@ export default async function PlayPage({searchParams}: {searchParams:{question?:
     />
   );
 }
+
 

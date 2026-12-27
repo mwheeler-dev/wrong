@@ -129,3 +129,12 @@
 #wrong-ops-center .wo-item button:focus-visible{outline-offset:5px}
 @media(max-width:790px){#wrong-ops-center .wo-linkrow{padding:0}}
 @media(max-width:520px){#wrong-ops-center .wo-nav svg{display:none}#wrong-ops-center .wo-linkrow{grid-column:1/-1;justify-content:space-around;padding:8px 3px 2px}#wrong-ops-center .wo-controls input[type=search]{max-width:none}#wrong-ops-center .wo-nav{font-size:11px}#wrong-ops-center .wo-clock{font-size:11px}#wrong-ops-center .wo-settings .wo-field{max-width:none}}
+
+
+.wo-duration-panel{padding:12px 16px}
+.wo-duration-panel h2{font-size:16px;margin:0 0 6px}
+.wo-duration-grid{display:grid;gap:0;margin:8px 0}
+.wo-duration-row{display:grid;grid-template-columns:minmax(95px,1.1fr) minmax(100px,1.3fr) minmax(68px,.7fr) minmax(72px,.65fr);gap:8px;padding:8px 0;align-items:center;border-top:1px solid rgba(120,120,120,.25);font-size:12px}
+.wo-duration-row>div{display:flex;flex-direction:column;gap:3px}
+.wo-duration-row .wo-gap{color:#c67b20}
+@media(max-width:520px){.wo-duration-row{grid-template-columns:minmax(85px,1fr) minmax(90px,1fr) minmax(60px,.7fr)}.wo-duration-row>span{grid-column:2/4}}

@@ -20,6 +20,7 @@ model User {
   // rows are valid without backfill — callers default to a fallback.
   timezone           String?
   createdAt          DateTime          @default(now())
+  questionExposures  QuestionExposure[]
   predictions        Prediction[]
   dailySupplyCredits DailySupplyCredit[]
   passwordReset PasswordReset?
@@ -49,11 +50,24 @@ model Question {
   resolutionDate        DateTime
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
+  questionExposures     QuestionExposure[]
   predictions           Prediction[]
   editorialDraft        EditorialQuestionDraft?
   outcomeReview         QuestionOutcomeReview?
 
   @@index([status, publishDate])
+}
+
+// First visible presentation, independent of prediction submission.
+model QuestionExposure {
+  userId String
+  questionId String
+  bucket Int
+  seenAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  @@id([userId, questionId])
+  @@index([userId, seenAt])
 }
 
 model Prediction {
@@ -430,6 +444,7 @@ model QuestionOpsSettings {
   enabled             Boolean @default(true)
   dailyTarget         Int @default(10)
   reserveTarget       Int @default(20)
+  durationWeights     Int[] @default([10, 35, 15, 25, 15])
   lastGenerationAt    DateTime?
   lastResearchAt      DateTime?
   lastCycleAt         DateTime?
@@ -460,3 +475,4 @@ model QuestionOpsActivity {
   createdAt DateTime @default(now())
   @@index([createdAt])
 }
+

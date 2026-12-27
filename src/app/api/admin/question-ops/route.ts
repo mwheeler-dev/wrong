@@ -5,6 +5,7 @@ import { hasSameOrigin } from "@/lib/requestOrigin";
 import { prisma } from "@/lib/prisma";
 import { generationOptions, GenerationError } from "@/lib/questionGeneration";
 import { approveDraft, createDraft, deferReview, editDraft, enqueueJob, OpsError, readQuestionOps, scheduledAction, setDraftStatus, settings, activity } from "@/lib/questionOps";
+import { validDurationWeights } from "@/lib/questionMix";
 import { isDue } from "@/lib/questionOpsPolicy";
 import { settleQuestion } from "@/lib/settleQuestion";
 export const dynamic="force-dynamic";
@@ -76,12 +77,16 @@ export async function POST(req:Request){
   else if(action==="defer"){await deferReview(id,body.version);message="Recheck deferred for 24 hours.";}
   else if(action==="settings"){
    await settings();
-   const data:{enabled?:boolean;dailyTarget?:number;reserveTarget?:number}={};
+   const data:{enabled?:boolean;dailyTarget?:number;reserveTarget?:number;durationWeights?:number[]}={};
    if(typeof body.enabled==="boolean")data.enabled=body.enabled;
    if(body.dailyTarget!==undefined||body.reserveTarget!==undefined){
     const dailyTarget=Number(body.dailyTarget),reserveTarget=Number(body.reserveTarget);
     if(!Number.isInteger(dailyTarget)||dailyTarget<1||dailyTarget>20||!Number.isInteger(reserveTarget)||reserveTarget<dailyTarget||reserveTarget>100)throw new OpsError("Daily target: 1–20; reserve: daily target through 100.");
     data.dailyTarget=dailyTarget;data.reserveTarget=reserveTarget;
+   }
+   if(body.durationWeights!==undefined){
+    if(!validDurationWeights(body.durationWeights))throw new OpsError("Duration percentages must total 100 in 5-point increments; 50–80% within a week, with 1–3 days the largest short window.");
+    data.durationWeights=body.durationWeights;
    }
    await prisma.questionOpsSettings.update({where:{id:"default"},data});
    await activity(data.enabled===undefined?"Question supply settings updated.":data.enabled?"Automated generation and research enabled.":"Automated generation and research paused.");
@@ -95,3 +100,4 @@ export async function POST(req:Request){
   return json({error:err(e)},e instanceof OpsError?e.status:e instanceof Error&&"status" in e&&typeof e.status==="number"?e.status:409);
  }
 }
+

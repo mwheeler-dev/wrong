@@ -12,6 +12,7 @@ import {
 } from "./timezone";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { MIN_PLAY_LEAD_MS } from "./questionMix";
 
 import { DAILY_CAP, dailyProgress } from "./daily-progress";
 export { DAILY_CAP };
@@ -57,7 +58,8 @@ export async function countTodaysPredictions(
 
 
 export function eligibleQuestionWhere(userId: string, now: Date): Prisma.QuestionWhereInput {
-  return {status: "PENDING", publishDate: {lte: now}, predictions: {none: {userId}}, OR: [{closesToPredictionsAt: {gt: now}}, {closesToPredictionsAt: null, resolutionDate: {gt: now}}]};
+  const cutoff=new Date(+now+MIN_PLAY_LEAD_MS);
+  return {status: "PENDING", publishDate: {lte: now}, predictions: {none: {userId}}, OR: [{closesToPredictionsAt: {gt: cutoff}}, {closesToPredictionsAt: null, resolutionDate: {gt: cutoff}}]};
 }
 
 // Persist observed shortages; never erase a previously earned completion.
@@ -78,3 +80,4 @@ export async function readDailyProgress(userId: string, timeZone: string, now = 
   const credits = await prisma.dailySupplyCredit.findMany({where: {userId}, select: {dayKey: true, count: true}});
   return {...progress, credits, secured: progress.complete || credits.some(c => c.dayKey === dayKey && c.count > 0)};
 }
+

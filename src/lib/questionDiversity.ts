@@ -1,4 +1,5 @@
 import { CATEGORIES, type Category } from "./scoring";
+import { DEFAULT_DURATION_WEIGHTS, DURATION_LABELS, generationBuckets, nearDuplicate, predictionShape, type DurationBucket } from "./questionMix";
 
 export type DraftTopic = {
   text: string;
@@ -13,6 +14,9 @@ export type ResearchSlot = {
   id: string;
   category: Category | null;
   direction: string;
+  durationBucket: DurationBucket;
+  resolutionWindow: string;
+  structure: string;
 };
 
 const lanes: Record<Category, string[]> = {
@@ -53,7 +57,9 @@ const lanes: Record<Category, string[]> = {
     "Major international events and travel developments people are following; avoid routine committee elections",
   ],
   Politics: [
-    "Local and state elections, ballot measures and legislative votes",
+    "Political figures: recognizable politicians, candidacies, leadership races, public commitments and rivalries",
+    "Political races: local, state, national elections and ballot measures",
+    "Policy: legislative votes, executive decisions and public services",
     "Elections and parliamentary decisions outside the United States",
     "Court decisions and public policy deadlines across different jurisdictions",
     "Education, transportation, labor and public services policy",
@@ -175,6 +181,8 @@ export function researchPlan(
   recent: DraftTopic[],
   accepted: DraftTopic[],
   focus = "",
+  weights: readonly number[] = DEFAULT_DURATION_WEIGHTS,
+  assignedBuckets?: readonly DurationBucket[],
 ): ResearchSlot[] {
   const counts = new Map(
     CATEGORIES.map((name) => [
@@ -201,13 +209,29 @@ export function researchPlan(
     { category: "Politics", direction: "Widely discussed politics or public decisions with immediate real-world consequences" },
     { category: "World", direction: "Major global developments actively discussed by the public, not administrative announcements" },
     { category: "Science", direction: "Widely discussed science, health, space or wildlife discoveries with accessible public stakes" },
+    { category: "Entertainment", direction: "Major film, television and streaming competitions, premieres and box office outcomes" },
+    { category: "Culture", direction: "Fashion, creators, public events and internet culture with measurable outcomes" },
+    { category: "Sports", direction: "Women's sports, football, tennis, combat sports, motorsport or international competition" },
+    { category: "Tech", direction: "Gaming, social platforms, devices and consumer experiences; avoid company financials unless central to the story" },
+    { category: "Politics", direction: "Political figures, candidacy decisions, cabinet or leadership contests, and real-world policy outcomes across parties" },
+    { category: "Business", direction: "Travel, consumer brands, product changes and accessible economic developments" },
+    { category: "Entertainment", direction: "Music across artists, genres and countries, comedy or emerging media" },
+    { category: "Culture", direction: "Food, creators, design, events or pop culture controversies with actual measurable outcomes" },
+    { category: "Sports", direction: "A different league or sport, with a record, performance or matchup people care about" },
+    { category: "Science", direction: "Weather, environment, space, health and wildlife stories with real stakes" },
   ];
   const used = new Set(accepted.map((q) => q.researchSlot));
+  const bucketPlan=assignedBuckets?.length===totalCount?assignedBuckets:generationBuckets(totalCount,weights,seed);
+  const structures=["head-to-head result","threshold or individual performance","change or reversal","record or milestone","announcement or decision","launch or rollout","ranking or competition","direct event"];
+
   return Array.from({ length: totalCount }, (_, i) => {
     const selected = (category || (focus ? order[i % order.length] : audienceLanes[(i + hash(seed) % audienceLanes.length) % audienceLanes.length].category)) as Category;
     const cycle = category ? i : Math.floor(i / order.length);
     return {
       id: `slot-${i}`,
+      durationBucket:bucketPlan[i],
+      resolutionWindow:DURATION_LABELS[bucketPlan[i]],
+      structure:structures[(i+hash(seed+":structure")%structures.length)%structures.length],
       category: focus && !category ? null : selected,
       direction: focus
         ? `Find distinct current events within the requested topic: ${focus}`
@@ -273,6 +297,12 @@ export function diversityIssue(
   )
     return "A repeated or recently overrepresented subject was skipped.";
   const story = normalizeSubject(draft.storyKey);
+  if (recent.some(q=>q.storyKey&&normalizeSubject(q.storyKey)===story) ||
+      [...recent,...previous,...accepted].some(q=>nearDuplicate(q.text,draft.text)))
+    return "A near-duplicate or previously covered event was skipped.";
+  const shape=predictionShape(draft.text);
+  if(accepted.slice(-4).filter(q=>predictionShape(q.text)===shape).length>=3)
+    return "Repeated prediction structure was skipped.";
   if (
     [...previous, ...accepted].some(
       (q) => q.storyKey && normalizeSubject(q.storyKey) === story,
@@ -290,4 +320,5 @@ export function diversityIssue(
     return "A reused current-events story was skipped.";
   return null;
 }
+
 

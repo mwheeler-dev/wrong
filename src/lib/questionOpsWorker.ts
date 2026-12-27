@@ -3,7 +3,8 @@ import { prisma } from "./prisma";
 import { generateQuestions, generationOptions, GenerationError } from "./questionGeneration";
 import { checkQuestion } from "./questionVerification";
 import { settings, fingerprint, activity } from "./questionOps";
-import { automaticDraftCount, intervalElapsed, closesAt, isDue, recommendationCurrent, suggestedRelease, releaseDay, validWindow, OPS_ZONE, GENERATION_INTERVAL_MS, RESEARCH_INTERVAL_MS, AUTO_RESEARCH_BATCH, RETRY_INTERVAL_MS } from "./questionOpsPolicy";
+import { intervalElapsed, closesAt, isDue, recommendationCurrent, suggestedRelease, releaseDay, validWindow, OPS_ZONE, GENERATION_INTERVAL_MS, RESEARCH_INTERVAL_MS, AUTO_RESEARCH_BATCH, RETRY_INTERVAL_MS } from "./questionOpsPolicy";
+import { durationBucket, durationWeights, inventoryMix, replenishmentBuckets } from "./questionMix";
 import type { DraftTopic } from "./questionDiversity";
 
 const LEASE_MS=45*60_000;
@@ -18,12 +19,13 @@ async function assertLease(token:string){if(!await ownsLease(token))throw Error(
 async function generate(payload:Record<string,unknown>,token:string){
  const opts=generationOptions({count:payload.count??5,focus:payload.focus??"",category:payload.category??""});
  const config=await settings(),now=new Date();
+ const weights=durationWeights(config.durationWeights);
  const [recent,oldDrafts,planned]=await Promise.all([
-   prisma.question.findMany({orderBy:{createdAt:"desc"},take:150,select:{text:true,category:true}}),
+   prisma.question.findMany({orderBy:{createdAt:"desc"},take:1000,select:{text:true,category:true,editorialDraft:{select:{subjectKey:true,storyKey:true,contextSourceUrl:true}}}}),
    prisma.editorialQuestionDraft.findMany({orderBy:{createdAt:"desc"},take:150,select:{text:true,category:true,subjectKey:true,storyKey:true,researchSlot:true,contextSourceUrl:true}}),
    prisma.question.findMany({where:{status:{in:["PENDING","RESOLVED"]},publishDate:{gte:new Date(+now-86400000),lte:new Date(+now+8*86400000)}},select:{publishDate:true}}),
  ]);
- const priorTopics:DraftTopic[]=[...recent,...oldDrafts.map(d=>({text:d.text,category:d.category,subjectKey:d.subjectKey??undefined,storyKey:d.storyKey??undefined,researchSlot:d.researchSlot??undefined,contextSourceUrl:d.contextSourceUrl??undefined}))];
+ const priorTopics:DraftTopic[]=[...recent.map(q=>({text:q.text,category:q.category,subjectKey:q.editorialDraft?.subjectKey??undefined,storyKey:q.editorialDraft?.storyKey??undefined,contextSourceUrl:q.editorialDraft?.contextSourceUrl??undefined})),...oldDrafts.map(d=>({text:d.text,category:d.category,subjectKey:d.subjectKey??undefined,storyKey:d.storyKey??undefined,researchSlot:d.researchSlot??undefined,contextSourceUrl:d.contextSourceUrl??undefined}))];
  const queuedDrafts=await prisma.editorialQuestionDraft.findMany({where:{status:"DRAFT",closesToPredictionsAt:{gt:now}},select:{publishDate:true}});
  const occupancy=new Map<string,number>();
  for(const q of [...planned,...queuedDrafts]){const key=releaseDay(q.publishDate);occupancy.set(key,(occupancy.get(key)??0)+1);}
@@ -33,12 +35,21 @@ async function generate(payload:Record<string,unknown>,token:string){
   await assertLease(token);
   const size=Math.min(5,opts.count-offset);
   try{
-   const group=generationOptions({count:size,focus:opts.focus,category:opts.category,totalCount:opts.count,offset,seed,excludeTopics:accepted.slice(0,20)});
+   const group=generationOptions({count:size,focus:opts.focus,category:opts.category,totalCount:opts.count,offset,seed,weights,assignedBuckets:payload.assignedBuckets,excludeTopics:accepted.slice(0,20)});
    const result=await generateQuestions(group,[...priorTopics.map(d=>d.text),...accepted.map(d=>d.text)].slice(0,300),OPS_ZONE,priorTopics);
    await assertLease(token);
    for(const draft of result.drafts){
     const now=new Date(),closesToPredictionsAt=new Date(draft.closesToPredictionsAt),resolutionDate=new Date(draft.resolutionDate);
-    const publishDate=suggestedRelease(now,new Date(draft.publishDate),closesToPredictionsAt,occupancy,config.dailyTarget);
+    const proposed=new Date(draft.publishDate);
+    let publishDate=suggestedRelease(now,proposed,closesToPredictionsAt,occupancy,config.dailyTarget);
+    const bucket=durationBucket(resolutionDate,now);
+    if(bucket!==durationBucket(resolutionDate,publishDate))publishDate=new Date(Math.max(+now+5*60000,+proposed));
+    if(bucket===null||durationBucket(resolutionDate,publishDate)!==bucket){skipped++;continue;}
+    // Relative wording must never turn yesterday's "tomorrow" into a new event.
+    if(/\b(today|tonight|tomorrow)\b/i.test(draft.text)){
+      publishDate=new Date(Math.max(+now+5*60000,+proposed));
+      if(releaseDay(publishDate)!==releaseDay(now)||releaseDay(closesToPredictionsAt)!==releaseDay(now)){skipped++;continue;}
+    }
     if(!validWindow(publishDate,closesToPredictionsAt,resolutionDate)||closesToPredictionsAt<=now){skipped++;continue;}
     if(await prisma.question.findFirst({where:{text:{equals:draft.text,mode:"insensitive"},status:{not:"DRAFT"}},select:{id:true}})){skipped++;continue;}
     const created=await prisma.editorialQuestionDraft.createMany({data:[{text:draft.text,category:draft.category,resolutionCriteria:draft.resolutionCriteria,sourceUrl:draft.sourceUrl,context:draft.context,contextSourceUrl:draft.contextSourceUrl,contextSourceResearched:!!draft.contextSourceResearched,trendingSource:draft.trendingSource,subjectKey:draft.subjectKey,storyKey:draft.storyKey,researchSlot:draft.researchSlot,publishDate,closesToPredictionsAt,resolutionDate,fingerprint:fingerprint(draft.text)}],skipDuplicates:true});
@@ -95,16 +106,24 @@ async function checkDue(ids:string[]|undefined,token:string){
  if(failed&&!ready&&failed===due.length)throw new GenerationError(summary);
  return summary;
 }
-async function reserve(now:Date){
- const [drafts,scheduled]=await Promise.all([
- prisma.editorialQuestionDraft.count({where:{status:"DRAFT",closesToPredictionsAt:{gt:new Date(+now+2*3600000)}}}),
- prisma.question.findMany({where:{status:"PENDING",publishDate:{gt:now}},select:{status:true,publishDate:true,closesToPredictionsAt:true,resolutionDate:true}})]);
- return drafts+scheduled.filter(q=>q.publishDate<closesAt(q)).length;
+async function supplyPlan(now:Date,config:Awaited<ReturnType<typeof settings>>){
+ const [drafts,pending]=await Promise.all([
+  prisma.editorialQuestionDraft.findMany({where:{status:"DRAFT",closesToPredictionsAt:{gt:now}},select:{publishDate:true,closesToPredictionsAt:true,resolutionDate:true}}),
+  prisma.question.findMany({where:{status:"PENDING",resolutionDate:{gt:now}},select:{status:true,publishDate:true,closesToPredictionsAt:true,resolutionDate:true}}),
+ ]);
+ const live=pending.filter(q=>q.publishDate<=now&&closesAt(q)>now);
+ const scheduled=pending.filter(q=>q.publishDate>now&&q.publishDate<closesAt(q));
+ const reserve=[...drafts.filter(q=>q.publishDate<q.closesToPredictionsAt),...scheduled];
+ const mix=inventoryMix(live,reserve,now,config.dailyTarget,config.reserveTarget,durationWeights(config.durationWeights));
+ // Keep the paid worker bounded even if approval stalls on a lopsided reserve.
+ const usableReserve=mix.rows.reduce((n,x)=>n+x.reserve,0);
+ const headroom=Math.max(0,config.reserveTarget+config.dailyTarget*2-usableReserve);
+ return replenishmentBuckets(mix,Math.min(5,headroom));
 }
 
 async function cycle(token:string,manual:boolean){
  const now=new Date(),config=await settings();
- const amount=automaticDraftCount(await reserve(now),config.reserveTarget);
+ const assignedBuckets=await supplyPlan(now,config),amount=assignedBuckets.length;
  const runGeneration=amount>0&&(manual||intervalElapsed(config.lastGenerationAt,now,GENERATION_INTERVAL_MS));
  const runResearch=(manual||intervalElapsed(config.lastResearchAt,now,RESEARCH_INTERVAL_MS))&&(await dueQuestions(now,undefined,1)).length>0;
  const summaries:string[]=[];let failures=0;
@@ -115,7 +134,7 @@ async function cycle(token:string,manual:boolean){
  }
  if(runGeneration){
   await prisma.questionOpsSettings.update({where:{id:"default"},data:{lastGenerationAt:new Date()}});
-  try{summaries.push(await generate({count:amount},token));}catch(e){failures++;summaries.push(safeError(e));}
+  try{summaries.push(await generate({count:amount,assignedBuckets},token));}catch(e){failures++;summaries.push(safeError(e));}
  }
  await prisma.questionOpsSettings.update({where:{id:"default"},data:{lastCycleAt:new Date()}});
  const summary=summaries.length?summaries.join(" "):"No replenishment or due research needed. Approved release dates continue to take effect automatically.";
@@ -126,7 +145,7 @@ async function automaticNeeded(now:Date){
  const c=await settings();
  if(!c.enabled||!process.env.OPENAI_API_KEY)return false;
  if(intervalElapsed(c.lastResearchAt,now,RESEARCH_INTERVAL_MS)&&(await dueQuestions(now,undefined,1)).length)return true;
- return intervalElapsed(c.lastGenerationAt,now,GENERATION_INTERVAL_MS)&&automaticDraftCount(await reserve(now),c.reserveTarget)>0;
+ return intervalElapsed(c.lastGenerationAt,now,GENERATION_INTERVAL_MS)&&(await supplyPlan(now,c)).length>0;
 }
 
 export async function workerTick(){
@@ -175,3 +194,4 @@ export async function workerTick(){
   await prisma.questionOpsSettings.updateMany({where:{id:"default",leaseToken:token},data:{leaseToken:null,leaseUntil:null}});
  }
 }
+

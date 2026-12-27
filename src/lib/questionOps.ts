@@ -4,6 +4,7 @@ import { prisma } from "./prisma";
 import { CATEGORIES } from "./scoring";
 import { startOfDayInTz } from "./timezone";
 import { closesAt, isOpen, isDue, validWindow, normalizedQuestion, recommendationCurrent, OPS_ZONE } from "./questionOpsPolicy";
+import { durationWeights, inventoryMix } from "./questionMix";
 import type { OpsSnapshot, OpsRecord, OpsTab } from "./questionOpsTypes";
 
 export class OpsError extends Error { constructor(message:string, public status=400){super(message);} }
@@ -55,9 +56,30 @@ export async function readQuestionOps(search="",page=1):Promise<OpsSnapshot> {
  }
  const opened=pending.filter(q=>isOpen(q,now));
  const usableDrafts=drafts.filter(d=>d.closesToPredictionsAt>now&&d.publishDate<d.closesToPredictionsAt);
- return {now:now.toISOString(),settings:{enabled:config.enabled,dailyTarget:config.dailyTarget,reserveTarget:config.reserveTarget,lastGenerationAt:iso(config.lastGenerationAt),lastResearchAt:iso(config.lastResearchAt),lastCycleAt:iso(config.lastCycleAt),workerHeartbeatAt:iso(config.workerHeartbeatAt)},
+ const weights=durationWeights(config.durationWeights);
+ const scheduled=pending.filter(q=>q.publishDate>now&&q.publishDate<closesAt(q));
+ const mix=inventoryMix(opened,[...usableDrafts,...scheduled],now,config.dailyTarget,config.reserveTarget,weights);
+ const exposureGroups=await prisma.questionExposure.groupBy({by:["bucket"],where:{seenAt:{gte:new Date(+now-7*86400000)}},_count:{_all:true}});
+ const exposed=mix.rows.map(r=>exposureGroups.find(x=>x.bucket===r.bucket)?._count._all??0);
+ // Audit complete non-overlapping ten-exposure blocks, not just global averages.
+ // A shortage is visible rather than silently claiming compliance.
+ const shortTarget=weights.slice(0,3).reduce((a,b)=>a+b,0)/10;
+ const blockAudit=await prisma.$queryRaw<{blocks:number;balanced:number}[]>`
+ WITH ordered AS (
+  SELECT "userId", bucket, "seenAt", (row_number() OVER (PARTITION BY "userId" ORDER BY "seenAt","questionId")-1)/10 AS block
+  FROM "QuestionExposure"
+ ), completed AS (
+  SELECT count(*) AS size, count(*) FILTER (WHERE bucket < 3) AS shorts, max("seenAt") AS last_seen
+  FROM ordered GROUP BY "userId", block
+ )
+ SELECT count(*)::int AS blocks,
+  count(*) FILTER (WHERE shorts BETWEEN ${Math.floor(shortTarget)} AND ${Math.ceil(shortTarget)})::int AS balanced
+ FROM completed WHERE size=10 AND last_seen>=${new Date(+now-7*86400000)}
+ `;
+ const audit=blockAudit[0]??{blocks:0,balanced:0};
+ return {now:now.toISOString(),settings:{enabled:config.enabled,dailyTarget:config.dailyTarget,reserveTarget:config.reserveTarget,durationWeights:weights,lastGenerationAt:iso(config.lastGenerationAt),lastResearchAt:iso(config.lastResearchAt),lastCycleAt:iso(config.lastCycleAt),workerHeartbeatAt:iso(config.workerHeartbeatAt)},
  counts:{draft:rows.draft.length,scheduled:rows.scheduled.length,live:rows.live.length,review:rows.review.length,exception:rows.exception.length,archive:archiveCount},rows,
- supply:{fresh,open:opened.length,closingSoon:opened.filter(q=>closesAt(q)<=tomorrow).length,openTomorrow:pending.filter(q=>q.publishDate<=tomorrow&&closesAt(q)>tomorrow).length,reserve:usableDrafts.length+pending.filter(q=>q.publishDate>now&&q.publishDate<closesAt(q)).length,due:pending.filter(q=>isDue(q,now)).length,expiredDrafts:drafts.length-usableDrafts.length},
+ supply:{fresh,open:opened.length,closingSoon:opened.filter(q=>closesAt(q)<=tomorrow).length,openTomorrow:pending.filter(q=>q.publishDate<=tomorrow&&closesAt(q)>tomorrow).length,reserve:usableDrafts.length+pending.filter(q=>q.publishDate>now&&q.publishDate<closesAt(q)).length,due:pending.filter(q=>isDue(q,now)).length,expiredDrafts:drafts.length-usableDrafts.length,mix:mix.rows,beyond:mix.beyond,exposed,audit},
  rejected:rejected.map(draftRecord),archivePage,archivePages,archiveTotal,archiveSearch:qsearch,jobs:jobs.map(j=>({id:j.id,kind:j.kind,status:j.status,createdAt:j.createdAt.toISOString(),startedAt:iso(j.startedAt),finishedAt:iso(j.finishedAt),result:j.result})),activity:events.map(e=>({id:e.id,message:e.message,createdAt:e.createdAt.toISOString()})),aiConfigured:!!process.env.OPENAI_API_KEY&&process.env.QUESTION_OPS_DISABLED!=="true"};
 }
 
@@ -191,3 +213,4 @@ export async function deferReview(id:string,version:unknown){
  await tx.questionOpsActivity.create({data:{message:"Outcome recheck deferred by 24 hours."}});
  });
 }
+

@@ -8,8 +8,9 @@ export type OpsRecord={
 };
 export type OpsJob={id:string;kind:string;status:string;createdAt:string;startedAt:string|null;finishedAt:string|null;result:string|null};
 export type OpsSnapshot={
- now:string;settings:{enabled:boolean;dailyTarget:number;reserveTarget:number;lastGenerationAt:string|null;lastResearchAt:string|null;lastCycleAt:string|null;workerHeartbeatAt:string|null};
- counts:Record<OpsTab,number>;rows:Record<OpsTab,OpsRecord[]>;supply:{fresh:number;open:number;closingSoon:number;openTomorrow:number;reserve:number;due:number;expiredDrafts:number};
+ now:string;settings:{enabled:boolean;dailyTarget:number;reserveTarget:number;durationWeights:number[];lastGenerationAt:string|null;lastResearchAt:string|null;lastCycleAt:string|null;workerHeartbeatAt:string|null};
+ counts:Record<OpsTab,number>;rows:Record<OpsTab,OpsRecord[]>;supply:{fresh:number;open:number;closingSoon:number;openTomorrow:number;reserve:number;due:number;expiredDrafts:number;mix:{bucket:number;label:string;weight:number;open:number;reserve:number;target:number;dailyTarget:number;gap:number}[];beyond:number;exposed:number[];audit:{blocks:number;balanced:number}};
  rejected:OpsRecord[];archivePage:number;archivePages:number;archiveTotal:number;archiveSearch:string;
  jobs:OpsJob[];activity:{id:string;message:string;createdAt:string}[];aiConfigured:boolean;
 };
+

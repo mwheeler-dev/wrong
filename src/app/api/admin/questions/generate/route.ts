@@ -23,7 +23,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   try {
-    const options = generationOptions(await req.json().catch(() => null));
+    const body=await req.json().catch(()=>null);
+    const config=await prisma.questionOpsSettings.findUnique({where:{id:"default"},select:{durationWeights:true}});
+    const options = generationOptions(body&&typeof body==="object"?{...body,weights:config?.durationWeights}:body);
     if (!process.env.OPENAI_API_KEY) {
       throw new GenerationError(
         "Question generation needs an OpenAI API key. Add OPENAI_API_KEY to Wrong.'s Railway variables. Manual entry is ready to use.",
@@ -74,3 +76,4 @@ export async function POST(req: Request) {
     );
   }
 }
+
