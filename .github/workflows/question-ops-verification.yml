@@ -18,9 +18,11 @@ jobs:
       - run: npx prisma validate
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
-      - run: npm test
       - run: npx tsc --noEmit
+      - run: npm test
+        if: always()
       - run: npm run build
+        if: success()
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
           AUTH_SECRET: temporary-build-only-placeholder
