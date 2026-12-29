@@ -392,7 +392,7 @@ model PasswordReset {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// Generated questions stay private until an admin explicitly approves them.
+// Generated questions stay private until reviewed or released by the validated worker.
 model EditorialQuestionDraft {
   id                    String   @id @default(cuid())
   status                String   @default("DRAFT")
@@ -442,6 +442,7 @@ model QuestionOutcomeReview {
 model QuestionOpsSettings {
   id                  String @id @default("default")
   enabled             Boolean @default(true)
+  autoPublish         Boolean @default(true)
   dailyTarget         Int @default(10)
   reserveTarget       Int @default(20)
   durationWeights     Int[] @default([10, 35, 15, 25, 15])
@@ -475,4 +476,5 @@ model QuestionOpsActivity {
   createdAt DateTime @default(now())
   @@index([createdAt])
 }
+
 

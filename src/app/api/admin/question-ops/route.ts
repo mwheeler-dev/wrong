@@ -77,8 +77,9 @@ export async function POST(req:Request){
   else if(action==="defer"){await deferReview(id,body.version);message="Recheck deferred for 24 hours.";}
   else if(action==="settings"){
    await settings();
-   const data:{enabled?:boolean;dailyTarget?:number;reserveTarget?:number;durationWeights?:number[]}={};
+   const data:{enabled?:boolean;autoPublish?:boolean;dailyTarget?:number;reserveTarget?:number;durationWeights?:number[]}={};
    if(typeof body.enabled==="boolean")data.enabled=body.enabled;
+   if(typeof body.autoPublish==="boolean")data.autoPublish=body.autoPublish;
    if(body.dailyTarget!==undefined||body.reserveTarget!==undefined){
     const dailyTarget=Number(body.dailyTarget),reserveTarget=Number(body.reserveTarget);
     if(!Number.isInteger(dailyTarget)||dailyTarget<1||dailyTarget>20||!Number.isInteger(reserveTarget)||reserveTarget<dailyTarget||reserveTarget>100)throw new OpsError("Daily target: 1–20; reserve: daily target through 100.");
@@ -100,4 +101,5 @@ export async function POST(req:Request){
   return json({error:err(e)},e instanceof OpsError?e.status:e instanceof Error&&"status" in e&&typeof e.status==="number"?e.status:409);
  }
 }
+
 

@@ -4,7 +4,7 @@ import { prisma } from "./prisma";
 import { CATEGORIES } from "./scoring";
 import { startOfDayInTz } from "./timezone";
 import { closesAt, isOpen, isDue, validWindow, normalizedQuestion, recommendationCurrent, OPS_ZONE } from "./questionOpsPolicy";
-import { durationWeights, inventoryMix } from "./questionMix";
+import { durationWeights, inventoryMix, durationBucket } from "./questionMix";
 import type { OpsSnapshot, OpsRecord, OpsTab } from "./questionOpsTypes";
 
 export class OpsError extends Error { constructor(message:string, public status=400){super(message);} }
@@ -77,7 +77,7 @@ export async function readQuestionOps(search="",page=1):Promise<OpsSnapshot> {
  FROM completed WHERE size=10 AND last_seen>=${new Date(+now-7*86400000)}
  `;
  const audit=blockAudit[0]??{blocks:0,balanced:0};
- return {now:now.toISOString(),settings:{enabled:config.enabled,dailyTarget:config.dailyTarget,reserveTarget:config.reserveTarget,durationWeights:weights,lastGenerationAt:iso(config.lastGenerationAt),lastResearchAt:iso(config.lastResearchAt),lastCycleAt:iso(config.lastCycleAt),workerHeartbeatAt:iso(config.workerHeartbeatAt)},
+ return {now:now.toISOString(),settings:{enabled:config.enabled,autoPublish:config.autoPublish,dailyTarget:config.dailyTarget,reserveTarget:config.reserveTarget,durationWeights:weights,lastGenerationAt:iso(config.lastGenerationAt),lastResearchAt:iso(config.lastResearchAt),lastCycleAt:iso(config.lastCycleAt),workerHeartbeatAt:iso(config.workerHeartbeatAt)},
  counts:{draft:rows.draft.length,scheduled:rows.scheduled.length,live:rows.live.length,review:rows.review.length,exception:rows.exception.length,archive:archiveCount},rows,
  supply:{fresh,open:opened.length,closingSoon:opened.filter(q=>closesAt(q)<=tomorrow).length,openTomorrow:pending.filter(q=>q.publishDate<=tomorrow&&closesAt(q)>tomorrow).length,reserve:usableDrafts.length+pending.filter(q=>q.publishDate>now&&q.publishDate<closesAt(q)).length,due:pending.filter(q=>isDue(q,now)).length,expiredDrafts:drafts.length-usableDrafts.length,mix:mix.rows,beyond:mix.beyond,exposed,audit},
  rejected:rejected.map(draftRecord),archivePage,archivePages,archiveTotal,archiveSearch:qsearch,jobs:jobs.map(j=>({id:j.id,kind:j.kind,status:j.status,createdAt:j.createdAt.toISOString(),startedAt:iso(j.startedAt),finishedAt:iso(j.finishedAt),result:j.result})),activity:events.map(e=>({id:e.id,message:e.message,createdAt:e.createdAt.toISOString()})),aiConfigured:!!process.env.OPENAI_API_KEY&&process.env.QUESTION_OPS_DISABLED!=="true"};
@@ -130,13 +130,19 @@ export async function setDraftStatus(id:string,version:unknown,actor:string,stat
  const changed=await prisma.editorialQuestionDraft.updateMany({where:{id,status:prior,updatedAt:d.updatedAt},data:{status,reviewedAt:new Date(),reviewedBy:actor}});
  if(!changed.count)throw new OpsError("Draft has already changed.",409);
 }
-export async function approveDraft(id:string,version:unknown,actor:string) {
+export async function approveDraft(id:string,version:unknown,actor:string,automatic=false) {
  return prisma.$transaction(async tx=>{
   await tx.$queryRaw`SELECT id FROM "EditorialQuestionDraft" WHERE id = ${id} FOR UPDATE`;
   const draft=await tx.editorialQuestionDraft.findUnique({where:{id}});
   if(!draft||draft.status!=="DRAFT")throw new OpsError("Draft was already reviewed.",409);
   expected(draft,version);
   const now=new Date(),publishDate=draft.publishDate>now?draft.publishDate:now;
+  if(automatic){
+   // A pause takes effect even during an in-flight generation request.
+   const cfg=await tx.questionOpsSettings.findUnique({where:{id:"default"}});
+   if(!cfg?.enabled||!cfg.autoPublish)throw new OpsError("Automatic publishing paused.",409);
+   if(!draft.contextSourceResearched||!draft.contextSourceUrl||!draft.sourceUrl||!draft.context||!draft.subjectKey||!draft.storyKey||!draft.researchSlot||now.getTime()-draft.createdAt.getTime()>3600000||draft.closesToPredictionsAt.getTime()-publishDate.getTime()<2*3600000||durationBucket(draft.resolutionDate,publishDate)===null)throw new OpsError("Draft requires editorial review.",409);
+  }
   if(!validWindow(publishDate,draft.closesToPredictionsAt,draft.resolutionDate))throw new OpsError("The answer window expired. Edit or reject this draft.",409);
   await duplicate(tx,draft.text,draft.questionId);
   const data={text:draft.text,category:draft.category,resolutionCriteria:draft.resolutionCriteria,sourceUrl:draft.sourceUrl,publishDate,closesToPredictionsAt:draft.closesToPredictionsAt,resolutionDate:draft.resolutionDate,status:"PENDING",correctAnswer:null};
@@ -147,7 +153,7 @@ export async function approveDraft(id:string,version:unknown,actor:string) {
    questionId=draft.questionId;
   }else questionId=(await tx.question.create({data})).id;
   await tx.editorialQuestionDraft.update({where:{id},data:{status:"APPROVED",questionId,reviewedAt:now,reviewedBy:actor,publishDate}});
-  await tx.questionOpsActivity.create({data:{message:publishDate<=now?"Question approved and released.":"Question approved and scheduled."}});
+  await tx.questionOpsActivity.create({data:{message:automatic?(publishDate<=now?"Validated question automatically released.":"Validated question automatically scheduled."):(publishDate<=now?"Question approved and released.":"Question approved and scheduled.")}});
   return {questionId,published:publishDate<=now};
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
@@ -213,4 +219,5 @@ export async function deferReview(id:string,version:unknown){
  await tx.questionOpsActivity.create({data:{message:"Outcome recheck deferred by 24 hours."}});
  });
 }
+
 
